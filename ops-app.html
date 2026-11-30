@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>应用运行运营</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html, body { height: 100%; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", Arial, sans-serif; background: #f3f4f6; color: #1f2937; }
+  /* 统一滚动条 */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+  /* 侧边栏 */
+  .menu-item { @apply flex items-center gap-3 px-4 py-2.5 text-gray-300 cursor-pointer transition-colors; }
+  .menu-item:hover { @apply bg-slate-700 text-white; }
+  .menu-item.active { @apply bg-blue-600 text-white; }
+  .menu-item .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.5; }
+  .menu-item.active .dot { opacity: 1; }
+  /* 按钮 */
+  .btn { @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition-colors border; }
+  .btn-primary { @apply bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700; }
+  .btn-default { @apply bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-gray-400; }
+  .btn-link { @apply text-blue-600 hover:text-blue-700 text-sm font-medium; }
+  .btn-link[disabled] { @apply text-gray-400 cursor-not-allowed; }
+  .btn-sm { @apply px-2.5 py-1 text-xs; }
+  /* 标签/状态 */
+  .tag { @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium; }
+  .tag-green { @apply bg-emerald-50 text-emerald-700 border border-emerald-200; }
+  .tag-blue { @apply bg-blue-50 text-blue-700 border border-blue-200; }
+  .tag-orange { @apply bg-amber-50 text-amber-700 border border-amber-200; }
+  .tag-gray { @apply bg-gray-100 text-gray-600 border border-gray-200; }
+  .tag-red { @apply bg-red-50 text-red-700 border border-red-200; }
+  /* 卡片 */
+  .card { @apply bg-white rounded-lg border border-gray-200; }
+  .card-header { @apply px-5 py-4 border-b border-gray-100 flex items-center justify-between; }
+  .card-body { @apply p-5; }
+  /* 表格 */
+  table.tbl { @apply w-full text-sm border-collapse; }
+  table.tbl thead th { @apply px-4 py-3 text-left text-gray-500 font-medium bg-gray-50 border-b border-gray-200; }
+  table.tbl tbody td { @apply px-4 py-3 border-b border-gray-100 text-gray-700; }
+  table.tbl tbody tr:hover { background: #f9fafb; }
+  /* 指标卡 */
+  .metric { @apply card p-5 flex flex-col gap-2; }
+  .metric .label { @apply text-xs text-gray-500; }
+  .metric .value { @apply text-2xl font-semibold text-gray-900; }
+  .metric .hint { @apply text-xs text-gray-400; }
+  /* 字段 */
+  .field { @apply flex gap-3 text-sm py-2.5 border-b border-gray-50; }
+  .field:last-child { border-bottom: none; }
+  .field .k { @apply text-gray-500 w-32 shrink-0; }
+  .field .v { @apply text-gray-800 flex-1; }
+  .field .v.readonly { @apply text-gray-500 italic; }
+  /* 模态 */
+  .modal-mask { @apply fixed inset-0 bg-black/40 z-40 hidden items-center justify-center; }
+  .modal-mask.show { @apply flex; }
+  .modal { @apply bg-white rounded-lg shadow-2xl w-[560px] max-h-[85vh] flex flex-col; }
+  .modal.lg { @apply w-[680px]; }
+  .modal-header { @apply px-6 py-4 border-b border-gray-200 flex items-center justify-between; }
+  .modal-body { @apply p-6 overflow-auto flex-1; }
+  .modal-footer { @apply px-6 py-3 border-t border-gray-200 flex justify-end gap-2; }
+  /* 关系线 */
+  .rel-arrow { width: 2px; height: 22px; background: #cbd5e1; margin: 4px auto; position: relative; }
+  .rel-arrow::after { content: ''; position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #cbd5e1; }
+  /* toast */
+  .toast { position: fixed; top: 20px; right: 20px; z-index: 100; padding: 12px 18px; background: #16a34a; color: #fff; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.15); font-size: 14px; display: none; }
+  .toast.show { display: block; animation: toastIn .25s ease; }
+  @keyframes toastIn { from { transform: translateY(-10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  /* 输入 */
+  .form-label { @apply block text-sm text-gray-700 mb-1; }
+  .form-input { @apply w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500; }
+  .form-input[readonly] { @apply bg-gray-50 text-gray-500; }
+  /* 业务关系节点 */
+  .rel-node { @apply card px-6 py-3 text-center; }
+  .rel-node .t { @apply text-xs text-gray-500 mb-1; }
+  .rel-node .v { @apply font-semibold text-gray-800; }
+  .rel-node .s { @apply text-xs text-gray-400 mt-0.5; }
+  /* 校验项 */
+  .check-item { @apply flex items-start gap-2 text-sm py-1; }
+  .check-item.ok { color: #16a34a; }
+  .check-item.warn { color: #d97706; }
+  .check-item .icon { @apply shrink-0 mt-0.5; }
+</style>
+</head>
+<body class="flex">
+  <!-- 左侧导航 -->
+  <aside class="w-56 shrink-0 bg-slate-800 text-gray-200 flex flex-col h-screen sticky top-0">
+    <div class="px-5 py-4 border-b border-slate-700 flex items-center gap-2">
+      <div class="w-8 h-8 rounded-md bg-blue-600 flex items-center justify-center text-white font-bold text-sm">运</div>
+      <div>
+        <div class="text-white font-semibold">应用运行运营</div>
+        <div class="text-xs text-gray-400">Operations Console</div>
+      </div>
+    </div>
+    <div class="px-4 pt-4 pb-2 text-xs text-gray-500 tracking-wider">业务功能</div>
+    <nav class="flex-1">
+      <div class="menu-item active" data-page="overview"><span class="dot"></span>应用总览</div>
+      <div class="menu-item" data-page="info"><span class="dot"></span>应用信息</div>
+      <div class="menu-item" data-page="adopt"><span class="dot"></span>版本采用</div>
+      <div class="menu-item" data-page="runtime"><span class="dot"></span>运行情况</div>
+      <div class="menu-item" data-page="changes"><span class="dot"></span>变更记录</div>
+    </nav>
+    <div class="px-4 py-3 border-t border-slate-700 text-xs text-gray-400">
+      <div>当前应用</div>
+      <div class="text-gray-200 mt-1 truncate">园区能源管理平台</div>
+      <div class="text-gray-500 mt-0.5">APP-ENERGY-001</div>
+    </div>
+  </aside>
+
+  <!-- 主区域 -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- 顶部栏 -->
+    <header class="bg-white border-b border-gray-200 h-14 flex items-center justify-between px-6 sticky top-0 z-30">
+      <div class="flex items-center gap-3 text-sm text-gray-500">
+        <span>业务功能</span>
+        <span>/</span>
+        <span id="crumb" class="text-gray-800 font-medium">应用总览</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-sm text-gray-600">你好，<span class="text-gray-900 font-medium">张三</span></div>
+        <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-semibold">张</div>
+      </div>
+    </header>
+
+    <!-- 页面容器 -->
+    <main id="pageContainer" class="p-6">
+      <!-- 应用总览 -->
+      <section id="page-overview" class="page"></section>
+      <!-- 应用信息 -->
+      <section id="page-info" class="page hidden"></section>
+      <!-- 版本采用 -->
+      <section id="page-adopt" class="page hidden"></section>
+      <!-- 运行情况 -->
+      <section id="page-runtime" class="page hidden"></section>
+      <!-- 变更记录 -->
+      <section id="page-changes" class="page hidden"></section>
+    </main>
+  </div>
+
+  <!-- 弹窗容器 -->
+  <div id="modalMask" class="modal-mask">
+    <div id="modalBox" class="modal">
+      <div class="modal-header">
+        <div id="modalTitle" class="font-semibold text-gray-900">标题</div>
+        <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+<script>
+/* ============== 全局业务数据（应用聚合） ============== */
+const state = {
+  app: {
+    applicationId: 'APP-ENERGY-001',
+    applicationCode: 'APP-ENERGY-001',
+    applicationName: '园区能源管理平台',
+    applicationType: '业务应用',
+    description: '面向园区能源管理、能耗分析与运营管理。',
+    organizationId: '数字化事业部',
+    ownerId: '张三',
+    currentDeliveryVersionId: 'DV-2026-041',
+    currentVersionLabel: 'V2.4.1',
+    adoptedAt: '2026-11-28 15:42',
+    adoptedBy: '张三',
+    applicationStatus: '已启用',
+    registeredAt: '2026-06-12 10:23:16',
+    registeredBy: '张三',
+    updatedAt: '2026-11-25 09:18:42',
+    snapshotId: 'SNAP-2026-038',
+    prodDeployed: '3 / 3',
+    health: '健康',
+    healthCheckAt: '2分钟前',
+  },
+  // 应用生命周期记录
+  lifecycle: [
+    { recordId: 'LCR-0003', action: '启用', previousStatus: '已停用', currentStatus: '已启用', operatorId: '张三', operatedAt: '2026-11-28 15:42', reason: '恢复正常使用' },
+    { recordId: 'LCR-0002', action: '停用', previousStatus: '已启用', currentStatus: '已停用', operatorId: '李四', operatedAt: '2026-10-15 10:21', reason: '系统维护' },
+    { recordId: 'LCR-0001', action: '登记', previousStatus: '—', currentStatus: '已登记', operatorId: '张三', operatedAt: '2026-06-12 10:23', reason: '应用创建' },
+  ],
+  // 可采用交付版本
+  candidates: [
+    { deliveryVersionId: 'DV-2026-041', versionLabel: 'V2.4.1', snapshotId: 'SNAP-2026-038', status: '已发布', verify: '通过', publishAt: '2026-11-28', canAdopt: true, isCurrent: true },
+    { deliveryVersionId: 'DV-2026-035', versionLabel: 'V2.4.0', snapshotId: 'SNAP-2026-032', status: '已发布', verify: '通过', publishAt: '2026-11-12', canAdopt: true, isCurrent: false },
+    { deliveryVersionId: 'DV-2026-044', versionLabel: 'V2.5.0-rc1', snapshotId: 'SNAP-2026-041', status: '待发布', verify: '未完成', publishAt: '—', canAdopt: false, isCurrent: false },
+  ],
+  // 版本采用记录
+  adoptRecords: [
+    { recordId: 'VAR-0003', previous: 'V2.4.0 / DV-2026-035', current: 'V2.4.1 / DV-2026-041', action: '版本切换', operatorId: '张三', operatedAt: '2026-11-28 15:42', reason: '生产问题修复版本' },
+    { recordId: 'VAR-0002', previous: 'V2.3.2 / DV-2026-021', current: 'V2.4.0 / DV-2026-035', action: '版本切换', operatorId: '李四', operatedAt: '2026-11-12 10:05', reason: '功能升级' },
+    { recordId: 'VAR-0001', previous: '—', current: 'V1.0.0 / DV-2026-001', action: '首次采用', operatorId: '张三', operatedAt: '2026-06-12 10:23', reason: '应用首次上线' },
+  ],
+  // 部署实例
+  instances: [
+    { env: '生产', instance: 'prod-app-01', version: 'V2.4.1', deployStatus: '运行中', health: '健康', lastCheck: '2分钟前' },
+    { env: '生产', instance: 'prod-app-02', version: 'V2.4.1', deployStatus: '运行中', health: '健康', lastCheck: '2分钟前' },
+    { env: '生产', instance: 'prod-app-03', version: 'V2.4.1', deployStatus: '运行中', health: '健康', lastCheck: '2分钟前' },
+  ],
+  // 统一变更记录（由各业务操作写入）
+  allChanges: [
+    { time: '2026-11-28 15:42', object: '应用版本', action: '版本切换', before: 'V2.4.0', after: 'V2.4.1', operator: '张三', reason: '生产问题修复版本' },
+    { time: '2026-11-25 09:18', object: '应用信息', action: '修改负责人', before: '李四', after: '张三', operator: '李四', reason: '负责人调整' },
+    { time: '2026-10-15 10:21', object: '应用状态', action: '停用', before: '已启用', after: '已停用', operator: '李四', reason: '系统维护' },
+    { time: '2026-11-12 10:05', object: '应用版本', action: '版本切换', before: 'V2.3.2', after: 'V2.4.0', operator: '李四', reason: '功能升级' },
+    { time: '2026-06-12 10:23', object: '应用版本', action: '首次采用', before: '—', after: 'V1.0.0', operator: '张三', reason: '应用首次上线' },
+  ],
+  // 运行指标
+  runtime: { overallHealth: '健康', prodInstance: '3 / 3', apiAvailability: '99.98%', abend: 0, cpu: '38%', mem: '61%', apiResp: '186ms' },
+};
+
+/* ============== 工具函数 ============== */
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+function toast(msg, ok=true) {
+  const t = $('#toast');
+  t.style.background = ok ? '#16a34a' : '#dc2626';
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function openModal({ title, bodyHtml, footerHtml='', wide=false }) {
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = bodyHtml;
+  $('#modalFooter').innerHTML = footerHtml;
+  $('#modalBox').classList.toggle('lg', !!wide);
+  $('#modalMask').classList.add('show');
+}
+function closeModal() { $('#modalMask').classList.remove('show'); }
+$('#modalMask').addEventListener('click', e => { if (e.target.id === 'modalMask') closeModal(); });
+
+function statusTag(text) {
+  const map = { '已启用': 'tag-green', '已登记': 'tag-blue', '已停用': 'tag-orange', '待发布': 'tag-gray', '已发布': 'tag-green', '通过': 'tag-green', '未完成': 'tag-orange', '运行中': 'tag-green', '健康': 'tag-green', '异常': 'tag-red' };
+  const cls = map[text] || 'tag-gray';
+  return `<span class="tag ${cls}">${text}</span>`;
+}
+function fmtTime() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/* ============== 页面切换 ============== */
+const pageTitleMap = { overview: '应用总览', info: '应用信息', adopt: '版本采用', runtime: '运行情况', changes: '变更记录' };
+function showPage(name) {
+  $$('.menu-item').forEach(el => el.classList.toggle('active', el.dataset.page === name));
+  $$('.page').forEach(el => el.classList.toggle('hidden', el.id !== 'page-' + name));
+  $('#crumb').textContent = pageTitleMap[name];
+  renderAll();
+}
+$$('.menu-item').forEach(el => el.addEventListener('click', () => showPage(el.dataset.page)));
+
+/* ============== 渲染：应用总览 ============== */
+function renderOverview() {
+  const a = state.app;
+  const latestLifecycle = state.lifecycle;
+  const snap = a.snapshotId;
+
+  $('#page-overview').innerHTML = `
+    <!-- 页面头部 -->
+    <div class="flex items-end justify-between mb-5">
+      <div>
+        <h1 class="text-xl font-semibold text-gray-900">应用总览</h1>
+        <p class="text-sm text-gray-500 mt-1">查看应用当前业务状态、采用版本及运行情况</p>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn-default" onclick="showPage('info')">查看应用信息</button>
+        <button class="btn btn-primary" onclick="showPage('adopt')">采用新版本</button>
+      </div>
+    </div>
+
+    <!-- 核心指标卡 -->
+    <div class="grid grid-cols-4 gap-4 mb-5">
+      <div class="metric">
+        <div class="label">应用治理状态</div>
+        <div class="value">${statusTag(a.applicationStatus)}</div>
+        <div class="hint">当前允许正常使用</div>
+      </div>
+      <div class="metric">
+        <div class="label">当前采用交付版本</div>
+        <div class="value">${a.currentVersionLabel}</div>
+        <div class="hint">${a.currentDeliveryVersionId}</div>
+      </div>
+      <div class="metric">
+        <div class="label">生产部署</div>
+        <div class="value">${a.prodDeployed}</div>
+        <div class="hint">全部运行中</div>
+      </div>
+      <div class="metric">
+        <div class="label">运行健康</div>
+        <div class="value">${statusTag(a.health)}</div>
+        <div class="hint">最近检查：${a.healthCheckAt}</div>
+      </div>
+    </div>
+
+    <!-- 应用信息摘要 + 当前采用关系 -->
+    <div class="grid grid-cols-3 gap-4 mb-5">
+      <div class="card col-span-2">
+        <div class="card-header">
+          <span class="font-medium text-gray-900">应用信息摘要</span>
+          <button class="btn-link" onclick="showPage('info')">查看详情 →</button>
+        </div>
+        <div class="card-body grid grid-cols-2 gap-x-6">
+          <div class="field"><div class="k">应用标识</div><div class="v">${a.applicationId}</div></div>
+          <div class="field"><div class="k">应用编码</div><div class="v">${a.applicationCode}</div></div>
+          <div class="field"><div class="k">应用名称</div><div class="v">${a.applicationName}</div></div>
+          <div class="field"><div class="k">应用类型</div><div class="v">${a.applicationType}</div></div>
+          <div class="field"><div class="k">所属组织</div><div class="v">${a.organizationId}</div></div>
+          <div class="field"><div class="k">应用负责人</div><div class="v">${a.ownerId}</div></div>
+          <div class="field col-span-2"><div class="k">当前采用交付版本</div><div class="v">${a.currentVersionLabel} / ${a.currentDeliveryVersionId}</div></div>
+          <div class="field"><div class="k">版本采用时间</div><div class="v">${a.adoptedAt}</div></div>
+          <div class="field"><div class="k">版本采用人</div><div class="v">${a.adoptedBy}</div></div>
+          <div class="field"><div class="k">应用治理状态</div><div class="v">${statusTag(a.applicationStatus)}</div></div>
+          <div class="field"><div class="k">登记时间</div><div class="v readonly">${a.registeredAt}</div></div>
+          <div class="field"><div class="k">登记人</div><div class="v readonly">${a.registeredBy}</div></div>
+          <div class="field"><div class="k">更新时间</div><div class="v readonly">${a.updatedAt}</div></div>
+          <div class="field col-span-2"><div class="k">应用描述</div><div class="v">${a.description}</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="font-medium text-gray-900">当前采用关系</span></div>
+        <div class="card-body flex flex-col items-center pt-6 pb-2">
+          <div class="rel-node w-full">
+            <div class="t">应用</div>
+            <div class="v">${a.applicationName}</div>
+            <div class="s">${a.applicationId}</div>
+          </div>
+          <div class="rel-arrow"></div>
+          <div class="rel-node w-full border-blue-200 bg-blue-50">
+            <div class="t">交付版本</div>
+            <div class="v">${a.currentVersionLabel} / ${a.currentDeliveryVersionId}</div>
+          </div>
+          <div class="rel-arrow"></div>
+          <div class="rel-node w-full">
+            <div class="t">应用快照</div>
+            <div class="v">${snap}</div>
+          </div>
+          <div class="text-xs text-gray-400 mt-4">业务关系：应用 → 采用交付版本 → 对应应用快照</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 应用生命周期记录 -->
+    <div class="card">
+      <div class="card-header"><span class="font-medium text-gray-900">应用生命周期记录</span><span class="text-xs text-gray-400">状态变化记录</span></div>
+      <table class="tbl">
+        <thead><tr><th>时间</th><th>操作类型</th><th>变更前状态</th><th>变更后状态</th><th>操作人</th><th>操作原因</th></tr></thead>
+        <tbody>
+          ${latestLifecycle.map(r => `
+            <tr>
+              <td>${r.operatedAt}</td>
+              <td>${r.action}</td>
+              <td>${r.previousStatus}</td>
+              <td>${statusTag(r.currentStatus)}</td>
+              <td>${r.operatorId}</td>
+              <td>${r.reason}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ============== 渲染：应用信息 ============== */
+function renderInfo() {
+  const a = state.app;
+  $('#page-info').innerHTML = `
+    <div class="flex items-end justify-between mb-5">
+      <div>
+        <h1 class="text-xl font-semibold text-gray-900">应用信息</h1>
+        <p class="text-sm text-gray-500 mt-1">维护应用当前业务信息；系统生成信息及采用信息按业务规则只读</p>
+      </div>
+      <button class="btn btn-primary" onclick="openEditAppModal()">编辑应用信息</button>
+    </div>
+
+    <div class="card mb-5">
+      <div class="card-header"><span class="font-medium text-gray-900">基础信息</span></div>
+      <div class="card-body grid grid-cols-2 gap-x-6">
+        <div class="field"><div class="k">应用标识</div><div class="v readonly">${a.applicationId}</div></div>
+        <div class="field"><div class="k">应用编码</div><div class="v">${a.applicationCode}</div></div>
+        <div class="field"><div class="k">应用名称</div><div class="v">${a.applicationName}</div></div>
+        <div class="field"><div class="k">应用类型</div><div class="v">${a.applicationType}</div></div>
+        <div class="field"><div class="k">所属组织</div><div class="v">${a.organizationId}</div></div>
+        <div class="field"><div class="k">应用负责人</div><div class="v">${a.ownerId}</div></div>
+        <div class="field col-span-2"><div class="k">应用描述</div><div class="v">${a.description}</div></div>
+      </div>
+    </div>
+
+    <!-- 当前版本采用信息：完整业务区域 -->
+    <div class="card mb-5">
+      <div class="card-header"><span class="font-medium text-gray-900">当前版本采用信息</span><span class="text-xs text-gray-400">（业务规则驱动，只读）</span></div>
+      <div class="card-body grid grid-cols-3 gap-x-6">
+        <div class="field"><div class="k">当前采用交付版本</div><div class="v readonly">${a.currentVersionLabel} / ${a.currentDeliveryVersionId}</div></div>
+        <div class="field"><div class="k">版本采用时间</div><div class="v readonly">${a.adoptedAt}</div></div>
+        <div class="field"><div class="k">版本采用人</div><div class="v readonly">${a.adoptedBy}</div></div>
+      </div>
+    </div>
+
+    <!-- 应用登记及状态信息 -->
+    <div class="card mb-5">
+      <div class="card-header"><span class="font-medium text-gray-900">应用登记及状态信息</span></div>
+      <div class="card-body grid grid-cols-2 gap-x-6">
+        <div class="field"><div class="k">应用治理状态</div><div class="v">${statusTag(a.applicationStatus)}</div></div>
+        <div class="field"><div class="k">更新时间</div><div class="v readonly">${a.updatedAt}</div></div>
+        <div class="field"><div class="k">登记时间</div><div class="v readonly">${a.registeredAt}</div></div>
+        <div class="field"><div class="k">登记人</div><div class="v readonly">${a.registeredBy}</div></div>
+      </div>
+    </div>
+
+    <!-- 应用生命周期记录 -->
+    <div class="card">
+      <div class="card-header"><span class="font-medium text-gray-900">应用生命周期记录</span><span class="text-xs text-gray-400">状态变化历史</span></div>
+      <table class="tbl">
+        <thead><tr><th>记录标识</th><th>操作类型</th><th>变更前状态</th><th>变更后状态</th><th>操作人</th><th>操作时间</th><th>操作原因</th></tr></thead>
+        <tbody>
+          ${state.lifecycle.map(r => `
+            <tr>
+              <td class="text-gray-400 text-xs">${r.recordId}</td>
+              <td>${r.action}</td>
+              <td>${r.previousStatus}</td>
+              <td>${statusTag(r.currentStatus)}</td>
+              <td>${r.operatorId}</td>
+              <td>${r.operatedAt}</td>
+              <td>${r.reason}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ============== 渲染：版本采用 ============== */
+function renderAdopt() {
+  const a = state.app;
+  $('#page-adopt').innerHTML = `
+    <div class="flex items-end justify-between mb-5">
+      <div>
+        <h1 class="text-xl font-semibold text-gray-900">版本采用</h1>
+        <p class="text-sm text-gray-500 mt-1">选择交付版本作为应用当前采用版本，并形成采用记录</p>
+      </div>
+      <button class="btn btn-primary" onclick="openAdoptModal()">采用新版本</button>
+    </div>
+
+    <!-- 当前采用版本 -->
+    <div class="card mb-5">
+      <div class="card-header"><span class="font-medium text-gray-900">当前采用版本</span></div>
+      <div class="card-body grid grid-cols-4 gap-x-6 gap-y-2">
+        <div class="field"><div class="k">当前采用交付版本</div><div class="v">${a.currentVersionLabel} / ${a.currentDeliveryVersionId}</div></div>
+        <div class="field"><div class="k">对应应用快照</div><div class="v">${a.snapshotId}</div></div>
+        <div class="field"><div class="k">版本采用时间</div><div class="v">${a.adoptedAt}</div></div>
+        <div class="field"><div class="k">版本采用人</div><div class="v">${a.adoptedBy}</div></div>
+      </div>
+    </div>
+
+    <!-- 可采用交付版本 -->
+    <div class="card mb-5">
+      <div class="card-header"><span class="font-medium text-gray-900">可采用交付版本</span><span class="text-xs text-gray-400">业务规则：仅已发布 + 校验通过 + 应用允许切换的版本可采用</span></div>
+      <table class="tbl">
+        <thead><tr><th>交付版本</th><th>应用快照</th><th>交付状态</th><th>校验结果</th><th>发布时间</th><th style="width:140px">操作</th></tr></thead>
+        <tbody>
+          ${state.candidates.map(c => `
+            <tr>
+              <td>
+                <div class="font-medium text-gray-800">${c.versionLabel}</div>
+                <div class="text-xs text-gray-400">${c.deliveryVersionId}</div>
+              </td>
+              <td>${c.snapshotId}</td>
+              <td>${statusTag(c.status)}</td>
+              <td>${statusTag(c.verify)}</td>
+              <td>${c.publishAt}</td>
+              <td>
+                ${c.isCurrent ? `<span class="tag tag-blue">当前采用</span>` :
+                  c.canAdopt ? `<button class="btn-link" onclick="openAdoptModal('${c.deliveryVersionId}')">采用</button>` :
+                  `<span class="btn-link" disabled>不可采用</span>`}
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 版本采用记录 -->
+    <div class="card">
+      <div class="card-header"><span class="font-medium text-gray-900">版本采用记录</span></div>
+      <table class="tbl">
+        <thead><tr><th>记录标识</th><th>操作类型</th><th>原采用交付版本</th><th>新采用交付版本</th><th>操作人</th><th>操作时间</th><th>采用或切换原因</th></tr></thead>
+        <tbody>
+          ${state.adoptRecords.map(r => `
+            <tr>
+              <td class="text-gray-400 text-xs">${r.recordId}</td>
+              <td>${statusTag(r.action === '首次采用' ? 'tag-blue' : (r.action === '撤销采用' ? 'tag-orange' : 'tag-gray'))}${r.action}</td>
+              <td>${r.previous}</td>
+              <td><span class="font-medium text-gray-800">${r.current}</span></td>
+              <td>${r.operatorId}</td>
+              <td>${r.operatedAt}</td>
+              <td>${r.reason}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ============== 渲染：运行情况（只读） ============== */
+function renderRuntime() {
+  const rt = state.runtime;
+  $('#page-runtime').innerHTML = `
+    <div class="flex items-end justify-between mb-5">
+      <div>
+        <h1 class="text-xl font-semibold text-gray-900">运行情况</h1>
+        <p class="text-sm text-gray-500 mt-1">只读查看应用部署实例和运行健康结果</p>
+      </div>
+      <div class="text-xs text-gray-400">注：本页面为只读视图，部署/重启/扩容等操作不在本页面处理</div>
+    </div>
+
+    <!-- 核心指标 -->
+    <div class="grid grid-cols-4 gap-4 mb-5">
+      <div class="metric"><div class="label">整体健康</div><div class="value">${statusTag(rt.overallHealth)}</div><div class="hint">基于实例健康汇总</div></div>
+      <div class="metric"><div class="label">生产实例</div><div class="value">${rt.prodInstance}</div><div class="hint">部署实例运行数量</div></div>
+      <div class="metric"><div class="label">接口可用率</div><div class="value">${rt.apiAvailability}</div><div class="hint">近24小时平均</div></div>
+      <div class="metric"><div class="label">运行异常</div><div class="value ${rt.abend>0?'text-red-600':''}">${rt.abend}</div><div class="hint">近24小时累计</div></div>
+    </div>
+
+    <!-- 运行指标 -->
+    <div class="card mb-5">
+      <div class="card-header"><span class="font-medium text-gray-900">运行指标</span><span class="text-xs text-gray-400">近24小时</span></div>
+      <div class="card-body grid grid-cols-3 gap-6">
+        <div>
+          <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">CPU</span><span class="font-medium text-gray-800">${rt.cpu}</span></div>
+          <div class="h-2 bg-gray-100 rounded"><div class="h-2 bg-blue-500 rounded" style="width:${parseInt(rt.cpu)}%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">内存</span><span class="font-medium text-gray-800">${rt.mem}</span></div>
+          <div class="h-2 bg-gray-100 rounded"><div class="h-2 bg-amber-500 rounded" style="width:${parseInt(rt.mem)}%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">接口响应</span><span class="font-medium text-gray-800">${rt.apiResp}</span></div>
+          <div class="h-2 bg-gray-100 rounded"><div class="h-2 bg-emerald-500 rounded" style="width:40%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 部署实例（只读） -->
+    <div class="card">
+      <div class="card-header"><span class="font-medium text-gray-900">部署实例</span><span class="text-xs text-gray-400">只读</span></div>
+      <table class="tbl">
+        <thead><tr><th>环境</th><th>实例</th><th>部署版本</th><th>部署状态</th><th>健康状态</th><th>最近检查</th></tr></thead>
+        <tbody>
+          ${state.instances.map(i => `
+            <tr>
+              <td>${i.env}</td>
+              <td class="font-mono text-gray-700">${i.instance}</td>
+              <td>${i.version}</td>
+              <td>${statusTag(i.deployStatus)}</td>
+              <td>${statusTag(i.health)}</td>
+              <td>${i.lastCheck}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ============== 渲染：变更记录 ============== */
+function renderChanges() {
+  $('#page-changes').innerHTML = `
+    <div class="flex items-end justify-between mb-5">
+      <div>
+        <h1 class="text-xl font-semibold text-gray-900">变更记录</h1>
+        <p class="text-sm text-gray-500 mt-1">统一查看应用信息修改、状态变化和版本采用等业务操作</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="font-medium text-gray-900">业务变更记录</span><span class="text-xs text-gray-400">由各业务操作自动生成</span></div>
+      <table class="tbl">
+        <thead><tr><th>时间</th><th>业务对象</th><th>业务操作</th><th>变更前</th><th>变更后</th><th>操作人</th><th>原因</th></tr></thead>
+        <tbody>
+          ${state.allChanges.map(c => `
+            <tr>
+              <td class="text-gray-500">${c.time}</td>
+              <td>${c.object}</td>
+              <td>${c.action}</td>
+              <td class="text-gray-500">${c.before}</td>
+              <td class="font-medium text-gray-800">${c.after}</td>
+              <td>${c.operator}</td>
+              <td>${c.reason}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderAll() {
+  renderOverview(); renderInfo(); renderAdopt(); renderRuntime(); renderChanges();
+}
+
+/* ============== 业务操作：编辑应用信息 ============== */
+function openEditAppModal() {
+  const a = state.app;
+  openModal({
+    title: '编辑应用信息',
+    bodyHtml: `
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="form-label">应用标识（只读）</label><input class="form-input" value="${a.applicationId}" readonly></div>
+        <div><label class="form-label">应用编码</label><input class="form-input" id="f-code" value="${a.applicationCode}"></div>
+        <div><label class="form-label">应用名称</label><input class="form-input" id="f-name" value="${a.applicationName}"></div>
+        <div><label class="form-label">应用类型</label>
+          <select class="form-input" id="f-type">
+            <option ${a.applicationType==='业务应用'?'selected':''}>业务应用</option>
+            <option ${a.applicationType==='数据应用'?'selected':''}>数据应用</option>
+            <option ${a.applicationType==='技术组件'?'selected':''}>技术组件</option>
+          </select>
+        </div>
+        <div><label class="form-label">所属组织</label><input class="form-input" id="f-org" value="${a.organizationId}"></div>
+        <div><label class="form-label">应用负责人</label><input class="form-input" id="f-owner" value="${a.ownerId}"></div>
+        <div class="col-span-2"><label class="form-label">应用描述</label><textarea class="form-input" id="f-desc" rows="3">${a.description}</textarea></div>
+      </div>
+      <div class="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-400">
+        当前采用交付版本、采用时间/人、登记信息、更新时间均为业务规则或系统记录信息，不可直接编辑。
+      </div>
+    `,
+    footerHtml: `<button class="btn btn-default" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveApp()">保存</button>`,
+  });
+}
+function saveApp() {
+  const a = state.app;
+  const code = $('#f-code').value.trim();
+  const name = $('#f-name').value.trim();
+  const type = $('#f-type').value;
+  const org = $('#f-org').value.trim();
+  const owner = $('#f-owner').value.trim();
+  const desc = $('#f-desc').value.trim();
+  const changes = [];
+  if (name !== a.applicationName) changes.push(['应用名称', a.applicationName, name]);
+  if (code !== a.applicationCode) changes.push(['应用编码', a.applicationCode, code]);
+  if (type !== a.applicationType) changes.push(['应用类型', a.applicationType, type]);
+  if (org !== a.organizationId) changes.push(['所属组织', a.organizationId, org]);
+  if (owner !== a.ownerId) changes.push(['应用负责人', a.ownerId, owner]);
+  if (desc !== a.description) changes.push(['应用描述', a.description, desc]);
+  if (!changes.length) { toast('未检测到任何变化', false); closeModal(); return; }
+  // 应用
+  a.applicationCode = code; a.applicationName = name; a.applicationType = type;
+  a.organizationId = org; a.ownerId = owner; a.description = desc;
+  a.updatedAt = fmtTime();
+  // 写入变更记录
+  const t = fmtTime();
+  changes.forEach(c => {
+    state.allChanges.unshift({ time: t, object: '应用信息', action: '修改' + c[0], before: c[1], after: c[2], operator: '张三', reason: '编辑应用信息' });
+  });
+  closeModal();
+  toast('应用信息已保存');
+  renderAll();
+}
+
+/* ============== 业务操作：采用新版本 ============== */
+function openAdoptModal(deliveryVersionId) {
+  // 候选：默认选第一个可采用的
+  let target = state.candidates.find(c => c.deliveryVersionId === deliveryVersionId && !c.isCurrent && c.canAdopt);
+  if (!target) target = state.candidates.find(c => !c.isCurrent && c.canAdopt);
+  if (!target) { toast('暂无可采用的交付版本', false); return; }
+
+  const current = state.app;
+  // 执行采用前校验
+  const checks = [];
+  checks.push({ ok: target.status === '已发布', text: `交付版本状态为“${target.status}”，${target.status==='已发布'?'允许作为采用目标':'不允许采用'}` });
+  checks.push({ ok: target.snapshotId && target.snapshotId.length>0, text: `对应应用快照内容完整（${target.snapshotId}）` });
+  checks.push({ ok: target.verify === '通过', text: `交付校验${target.verify==='通过'?'已通过，未发现阻断问题':'未完成，存在阻断风险'}` });
+  checks.push({ ok: current.applicationStatus === '已启用' || current.applicationStatus === '已停用', text: `当前应用治理状态“${current.applicationStatus}”${(current.applicationStatus==='已启用'||current.applicationStatus==='已停用')?'允许版本切换':'不允许版本切换'}` });
+
+  const canConfirm = checks.every(c => c.ok);
+
+  openModal({
+    title: '采用新版本',
+    wide: true,
+    bodyHtml: `
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div><label class="form-label">原采用交付版本（只读）</label><input class="form-input" value="${current.currentVersionLabel} / ${current.currentDeliveryVersionId}" readonly></div>
+        <div>
+          <label class="form-label">新采用交付版本</label>
+          <select class="form-input" id="f-newVersion">
+            ${state.candidates.filter(c => !c.isCurrent).map(c => `<option value="${c.deliveryVersionId}" ${c.deliveryVersionId===target.deliveryVersionId?'selected':''}>${c.versionLabel} / ${c.deliveryVersionId}（${c.status}/${c.verify}）</option>`).join('')}
+          </select>
+        </div>
+        <div class="col-span-2"><label class="form-label">采用或切换原因</label><textarea class="form-input" id="f-reason" rows="2" placeholder="例如：生产问题修复版本、功能升级等">生产问题修复版本</textarea></div>
+      </div>
+      <div class="border-t border-gray-100 pt-3">
+        <div class="text-sm text-gray-700 font-medium mb-2">采用前业务校验</div>
+        ${checks.map(c => `<div class="check-item ${c.ok?'ok':'warn'}"><span class="icon">${c.ok?'✓':'!'}</span><span>${c.text}</span></div>`).join('')}
+      </div>
+    `,
+    footerHtml: `<button class="btn btn-default" onclick="closeModal()">取消</button><button class="btn btn-primary" ${canConfirm?'':'disabled style="opacity:.5;cursor:not-allowed"'} onclick="confirmAdopt()">确认采用</button>`,
+  });
+}
+function confirmAdopt() {
+  const newVersionId = $('#f-newVersion').value;
+  const reason = $('#f-reason').value.trim();
+  const target = state.candidates.find(c => c.deliveryVersionId === newVersionId);
+  const a = state.app;
+  const prevLabel = a.currentVersionLabel;
+  const prevFull = `${a.currentVersionLabel} / ${a.currentDeliveryVersionId}`;
+  const now = fmtTime();
+
+  // 版本切换
+  a.currentDeliveryVersionId = target.deliveryVersionId;
+  a.currentVersionLabel = target.versionLabel;
+  a.snapshotId = target.snapshotId;
+  a.adoptedAt = now;
+  a.adoptedBy = '张三';
+  a.updatedAt = now;
+
+  // 版本采用记录
+  state.adoptRecords.unshift({
+    recordId: 'VAR-' + String(state.adoptRecords.length+1).padStart(4,'0'),
+    previous: prevFull,
+    current: `${target.versionLabel} / ${target.deliveryVersionId}`,
+    action: '版本切换',
+    operatorId: '张三',
+    operatedAt: now,
+    reason: reason,
+  });
+
+  // 变更记录
+  state.allChanges.unshift({ time: now, object: '应用版本', action: '版本切换', before: prevLabel, after: target.versionLabel, operator: '张三', reason: reason });
+
+  // 同步 candidates 的 isCurrent
+  state.candidates.forEach(c => c.isCurrent = (c.deliveryVersionId === target.deliveryVersionId));
+
+  closeModal();
+  toast(`已采用交付版本 ${target.versionLabel}`);
+  renderAll();
+}
+
+/* ============== 初始化 ============== */
+renderAll();
+</script>
+</body>
+</html>
