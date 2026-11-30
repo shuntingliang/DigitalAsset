@@ -58,7 +58,8 @@
 
 /* ============ Base ============ */
 *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; }
+html { height: 100%; }
+body { min-height: 100%; display: flex; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Inter", "Segoe UI", Arial, sans-serif;
   background: var(--bg-page); color: var(--text-2);
@@ -109,7 +110,8 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ============ 侧边栏 ============ */
 aside {
-  width: 240px; flex-shrink: 0; height: 100vh; position: sticky; top: 0;
+  width: 240px; flex-shrink: 0;
+  min-height: 100vh; height: auto;
   background: #0b1120;
   border-right: 1px solid rgba(255,255,255,.04);
   display: flex; flex-direction: column;
@@ -644,12 +646,12 @@ function fmtTime() {
 /* ============== 页面切换 ============== */
 const pageTitleMap = { overview: '应用总览', info: '应用信息', adopt: '版本采用', runtime: '运行情况', changes: '变更记录' };
 function showPage(name) {
-  $$('.menu-item').forEach(el => el.classList.toggle('active', el.dataset.page === name));
+  $$('.sidebar-item').forEach(el => el.classList.toggle('active', el.dataset.page === name));
   $$('.page').forEach(el => el.classList.toggle('hidden', el.id !== 'page-' + name));
   $('#crumb').textContent = pageTitleMap[name];
   renderAll();
 }
-$$('.menu-item').forEach(el => el.addEventListener('click', () => showPage(el.dataset.page)));
+$$('.sidebar-item').forEach(el => el.addEventListener('click', () => showPage(el.dataset.page)));
 
 /* ============== 渲染：应用总览 ============== */
 function renderOverview() {
