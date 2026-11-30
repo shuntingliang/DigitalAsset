@@ -372,11 +372,11 @@ const state = {
     { deliveryVersionId: 'DV-2026-035', versionLabel: 'V2.4.0', snapshotId: 'SNAP-2026-032', status: '已发布', verify: '通过', publishAt: '2026-11-12', canAdopt: true, isCurrent: false },
     { deliveryVersionId: 'DV-2026-044', versionLabel: 'V2.5.0-rc1', snapshotId: 'SNAP-2026-041', status: '待发布', verify: '未完成', publishAt: '—', canAdopt: false, isCurrent: false },
   ],
-  // 版本采用记录
+  // 版本采用记录（子实体，7 属性完整映射）
   adoptRecords: [
-    { recordId: 'VAR-0003', previous: 'V2.4.0 / DV-2026-035', current: 'V2.4.1 / DV-2026-041', action: '版本切换', operatorId: '张三', operatedAt: '2026-11-28 15:42', reason: '生产问题修复版本' },
-    { recordId: 'VAR-0002', previous: 'V2.3.2 / DV-2026-021', current: 'V2.4.0 / DV-2026-035', action: '版本切换', operatorId: '李四', operatedAt: '2026-11-12 10:05', reason: '功能升级' },
-    { recordId: 'VAR-0001', previous: '—', current: 'V1.0.0 / DV-2026-001', action: '首次采用', operatorId: '张三', operatedAt: '2026-06-12 10:23', reason: '应用首次上线' },
+    { recordId: 'VAR-0003', previousDeliveryVersionId: 'DV-2026-035', previousVersionLabel: 'V2.4.0', currentDeliveryVersionId: 'DV-2026-041', currentVersionLabel: 'V2.4.1', action: '版本切换', operatorId: '张三', operatedAt: '2026-11-28 15:42', reason: '生产问题修复版本' },
+    { recordId: 'VAR-0002', previousDeliveryVersionId: 'DV-2026-021', previousVersionLabel: 'V2.3.2', currentDeliveryVersionId: 'DV-2026-035', currentVersionLabel: 'V2.4.0', action: '版本切换', operatorId: '李四', operatedAt: '2026-11-12 10:05', reason: '功能升级' },
+    { recordId: 'VAR-0001', previousDeliveryVersionId: null, previousVersionLabel: null, currentDeliveryVersionId: 'DV-2026-001', currentVersionLabel: 'V1.0.0', action: '首次采用', operatorId: '张三', operatedAt: '2026-06-12 10:23', reason: '应用首次上线' },
   ],
   // 部署实例
   instances: [
@@ -667,18 +667,18 @@ function renderAdopt() {
       </table>
     </div>
 
-    <!-- 版本采用记录 -->
+    <!-- 版本采用记录（子实体 7 属性完整映射） -->
     <div class="card">
-      <div class="card-header"><span class="font-medium text-gray-900">版本采用记录</span></div>
+      <div class="card-header"><span class="font-medium text-gray-900">版本采用记录</span><span class="text-xs text-gray-400">记录标识 / 原采用交付版本 / 新采用交付版本 / 操作类型 / 操作人 / 操作时间 / 采用或切换原因</span></div>
       <table class="tbl">
         <thead><tr><th>记录标识</th><th>操作类型</th><th>原采用交付版本</th><th>新采用交付版本</th><th>操作人</th><th>操作时间</th><th>采用或切换原因</th></tr></thead>
         <tbody>
           ${state.adoptRecords.map(r => `
             <tr>
-              <td class="text-gray-400 text-xs">${r.recordId}</td>
+              <td class="text-gray-500 text-xs font-mono">${r.recordId}</td>
               <td>${statusTag(r.action === '首次采用' ? 'tag-blue' : (r.action === '撤销采用' ? 'tag-orange' : 'tag-gray'))}${r.action}</td>
-              <td>${r.previous}</td>
-              <td><span class="font-medium text-gray-800">${r.current}</span></td>
+              <td>${r.previousDeliveryVersionId ? `<div>${r.previousVersionLabel}</div><div class="text-xs text-gray-400">${r.previousDeliveryVersionId}</div>` : '—'}</td>
+              <td>${r.currentDeliveryVersionId ? `<div class="font-medium text-gray-800">${r.currentVersionLabel}</div><div class="text-xs text-gray-400">${r.currentDeliveryVersionId}</div>` : '—'}</td>
               <td>${r.operatorId}</td>
               <td>${r.operatedAt}</td>
               <td>${r.reason}</td>
@@ -887,10 +887,10 @@ function confirmAdopt() {
   const target = state.candidates.find(c => c.deliveryVersionId === newVersionId);
   const a = state.app;
   const prevLabel = a.currentVersionLabel;
-  const prevFull = `${a.currentVersionLabel} / ${a.currentDeliveryVersionId}`;
+  const prevId = a.currentDeliveryVersionId;
   const now = fmtTime();
 
-  // 版本切换
+  // 版本切换：更新应用聚合根 4 个字段
   a.currentDeliveryVersionId = target.deliveryVersionId;
   a.currentVersionLabel = target.versionLabel;
   a.snapshotId = target.snapshotId;
@@ -898,11 +898,13 @@ function confirmAdopt() {
   a.adoptedBy = '张三';
   a.updatedAt = now;
 
-  // 版本采用记录
+  // 版本采用记录（子实体 7 属性）
   state.adoptRecords.unshift({
     recordId: 'VAR-' + String(state.adoptRecords.length+1).padStart(4,'0'),
-    previous: prevFull,
-    current: `${target.versionLabel} / ${target.deliveryVersionId}`,
+    previousDeliveryVersionId: prevId,
+    previousVersionLabel: prevLabel,
+    currentDeliveryVersionId: target.deliveryVersionId,
+    currentVersionLabel: target.versionLabel,
     action: '版本切换',
     operatorId: '张三',
     operatedAt: now,
