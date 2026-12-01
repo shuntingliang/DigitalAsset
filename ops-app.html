@@ -139,16 +139,22 @@ main#pageContainer{padding:28px;flex:1}
 .app-card .ac-stat+.ac-stat{border-left:1px dashed var(--border-soft)}
 .app-card .ac-stat .v{font-size:16px;font-weight:700;color:var(--text-1);letter-spacing:-.01em}
 .app-card .ac-stat .l{font-size:11px;color:var(--text-4);margin-top:2px;letter-spacing:.01em}
-.app-card .ac-foot{padding:14px 24px;background:#fafbff;border-top:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;gap:10px}
-.app-card .ac-foot .ac-foot-left{display:flex;align-items:center;gap:8px}
-.app-card .ac-foot .ac-foot-right{display:flex;align-items:center;gap:6px}
-.app-card .ac-action{
-  padding:6px 12px;border-radius:7px;font-size:12.5px;font-weight:500;
-  background:linear-gradient(135deg,var(--primary-500),var(--primary-700));color:#fff;
-  border:none;box-shadow:0 2px 6px rgba(79,70,229,.25);
-  transition:filter .15s,transform .15s;
+.app-card .ac-foot{padding:14px 24px;background:#fafbff;border-top:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:0 0 16px 16px}
+.app-card .ac-foot .ac-foot-left{display:flex;align-items:center;gap:6px;color:var(--text-4);font-size:12px}
+.app-card .ac-foot .ac-foot-right{display:flex;align-items:center;gap:4px}
+.app-card .ac-foot-right .btn{padding:6px 10px;font-size:12px;border-radius:6px}
+.app-card .ac-foot-right .btn.ac-action{
+  padding:6px 14px;font-size:12.5px;
+  background:#fff;color:var(--primary-700);font-weight:600;
+  border:1px solid var(--primary-200);border-radius:7px;
+  box-shadow:0 1px 3px rgba(99,102,241,.08);
+  transition:all .18s;
 }
-.app-card .ac-action:hover{filter:brightness(1.05)}
+.app-card .ac-foot-right .btn.ac-action:hover{
+  background:var(--primary-50);border-color:var(--primary-400);
+  box-shadow:0 4px 10px rgba(99,102,241,.15);
+  transform:translateY(-1px);
+}
 
 /* ============ 详情页 Tab 栏 ============ */
 .detail-header{
@@ -501,17 +507,16 @@ function renderAppCard(a) {
       <div class="ac-divider"></div>
       <div class="ac-stats">
         <div class="ac-stat"><div class="v">${r.instances} / ${r.healthy}</div><div class="l">生产实例</div></div>
-        <div class="ac-stat"><div class="v">${r.avail}</div><div class="l">接口可用率</div></div>
+        <div class="ac-stat"><div class="v" style="font-size:13px;font-weight:600">${a.updatedAt.slice(5,16)}</div><div class="l">最近更新</div></div>
         <div class="ac-stat"><div class="v">${tag(isHealthy?'tag-green':'tag-red', isHealthy?'健康':'异常')}</div><div class="l">运行健康</div></div>
       </div>
       <div class="ac-foot">
         <div class="ac-foot-left">
-          <span class="text-gray-500">当前版本</span>
-          <span class="font-mono text-sm text-gray-700">${a.currentVersionLabel} / ${a.currentDeliveryVersionId}</span>
+          <span class="font-mono text-xs" style="color:var(--text-4)">${a.currentVersionLabel} / ${a.currentDeliveryVersionId}</span>
         </div>
         <div class="ac-foot-right">
           <button class="btn btn-default btn-sm ac-edit" data-app-id="${a.applicationId}" onclick="event.stopPropagation()">编辑</button>
-          <button class="ac-action" data-app-id="${a.applicationId}">查看运营 →</button>
+          <button class="btn ac-action" data-app-id="${a.applicationId}" onclick="event.stopPropagation()">查看运营</button>
         </div>
       </div>
     </div>
