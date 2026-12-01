@@ -39,93 +39,117 @@ button { font-family: inherit; cursor: pointer; }
 /* ============ 整体布局 ============ */
 .body-wrap { display: flex; width: 100%; min-height: 100vh; }
 
-/* ============ 应用列表栏（最左侧窄栏） ============ */
-.app-list {
-  width: 220px; flex-shrink: 0;
-  background: #0b1120;
-  border-right: 1px solid rgba(255,255,255,.04);
+/* ============ 低代码平台主导航（最左窄栏） ============ */
+.platform-nav {
+  width: 168px; flex-shrink: 0;
+  background: #080d1a;
+  border-right: 1px solid rgba(255,255,255,.03);
   display: flex; flex-direction: column;
   min-height: 100vh;
 }
-.app-list .al-brand {
-  padding: 16px 18px 14px; border-bottom: 1px solid rgba(255,255,255,.05);
+.platform-nav .pn-brand {
+  padding: 18px 16px 16px; border-bottom: 1px solid rgba(255,255,255,.04);
   display: flex; align-items: center; gap: 10px;
 }
-.app-list .al-logo {
-  width: 32px; height: 32px; border-radius: 8px;
+.platform-nav .pn-logo {
+  width: 30px; height: 30px; border-radius: 7px;
   background: linear-gradient(135deg, var(--primary-500), var(--primary-700));
   display: flex; align-items: center; justify-content: center;
-  color: #fff; font-weight: 700; font-size: 13px;
+  color: #fff; font-weight: 700; font-size: 12px;
   box-shadow: 0 4px 10px rgba(79,70,229,.45), inset 0 1px 0 rgba(255,255,255,.2);
 }
-.app-list .al-title { color: #fff; font-size: 13.5px; font-weight: 600; letter-spacing: -.01em; }
-.app-list .al-sub { color: #64748b; font-size: 10.5px; letter-spacing: .08em; }
-.app-list .al-label {
-  padding: 14px 18px 8px;
-  font-size: 10px; color: #475569; letter-spacing: .12em; text-transform: uppercase;
+.platform-nav .pn-title { color: #fff; font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+.platform-nav .pn-sub { color: #475569; font-size: 10px; letter-spacing: .06em; margin-top: 1px; }
+.platform-nav .pn-group-label {
+  padding: 16px 14px 8px;
+  font-size: 10px; color: #334155; letter-spacing: .1em; text-transform: uppercase;
 }
-.app-list .al-count { margin-left: auto; color: #475569; font-size: 11px; }
-.app-list .al-scroll { flex: 1; overflow-y: auto; padding: 2px 10px 10px; }
-.app-list .app-item {
+.platform-nav .pn-item {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px 10px; margin-bottom: 2px; border-radius: 8px;
-  color: #94a3b8; font-size: 13px; cursor: pointer;
-  transition: color .18s, background .18s; position: relative;
+  padding: 8px 12px; margin: 1px 8px; border-radius: 7px;
+  color: #64748b; font-size: 13px; cursor: pointer; position: relative;
+  transition: color .18s, background-color .18s;
 }
-.app-list .app-item:hover { color: #e2e8f0; background: rgba(255,255,255,.04); }
-.app-list .app-item.active {
-  color: #fff; background: linear-gradient(135deg, var(--primary-600), var(--primary-700));
-  box-shadow: 0 6px 16px -2px rgba(79,70,229,.55), inset 0 1px 0 rgba(255,255,255,.15);
+.platform-nav .pn-item:hover { color: #cbd5e1; background: rgba(255,255,255,.03); }
+.platform-nav .pn-item.active {
+  color: #fff; background: linear-gradient(135deg, rgba(99,102,241,.2), rgba(79,70,229,.1));
+  box-shadow: inset 0 0 0 1px rgba(99,102,241,.25);
 }
-.app-list .app-item.active::before {
-  content: ''; position: absolute; left: -10px; top: 50%; transform: translateY(-50%);
-  width: 3px; height: 14px; border-radius: 0 3px 3px 0; background: var(--primary-400);
+.platform-nav .pn-item.active::before {
+  content: ''; position: absolute; left: -8px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 14px; border-radius: 0 3px 3px 0; background: var(--primary-500);
 }
-.app-list .ai-icon {
-  width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(255,255,255,.05); color: #94a3b8;
-  font-size: 13px; font-weight: 600; letter-spacing: -.02em;
-}
-.app-list .app-item.active .ai-icon { background: rgba(255,255,255,.18); color: #fff; }
-.app-list .ai-text { flex: 1; min-width: 0; }
-.app-list .ai-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-.app-list .ai-id { font-size: 10.5px; color: #64748b; font-family: ui-monospace, monospace; margin-top: 1px; }
-.app-list .app-item.active .ai-id { color: rgba(255,255,255,.7); }
+.platform-nav .pn-item svg { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.platform-nav .pn-item .pn-icon { opacity: .85; }
+.platform-nav .pn-item.active .pn-icon { opacity: 1; }
+.platform-nav .pn-item .pn-arrow { margin-left: auto; font-size: 10px; color: #475569; }
 
-/* ============ 功能菜单栏 ============ */
-.menu-col {
-  width: 200px; flex-shrink: 0;
+/* ============ 应用管理二级侧栏（含应用卡片 + 功能菜单） ============ */
+.sub-nav {
+  width: 248px; flex-shrink: 0;
   background: #0f1525;
   border-right: 1px solid rgba(255,255,255,.03);
   display: flex; flex-direction: column;
   min-height: 100vh;
 }
-.menu-col .mc-label {
-  padding: 18px 18px 10px;
+.sub-nav .sn-section-title {
+  padding: 14px 16px 10px;
+  display: flex; align-items: center; justify-content: space-between;
   font-size: 10px; color: #475569; letter-spacing: .12em; text-transform: uppercase;
 }
-.menu-col nav { flex: 1; padding: 0 10px; }
-.sidebar-item {
+.sub-nav .sn-section-title .count { font-size: 11px; }
+.sub-nav .sn-app-scroll {
+  padding: 0 8px 8px; max-height: 240px; overflow-y: auto;
+}
+.sub-nav .sn-app-item {
   display: flex; align-items: center; gap: 10px;
-  padding: 9px 12px; margin-bottom: 2px;
-  color: #94a3b8; font-size: 13.5px; border-radius: 8px;
-  cursor: pointer; position: relative;
+  padding: 9px 10px; margin-bottom: 2px; border-radius: 8px;
+  color: #94a3b8; font-size: 13px; cursor: pointer; position: relative;
   transition: color .18s, background-color .18s;
 }
-.sidebar-item:hover { color: #e2e8f0; background: rgba(255,255,255,.03); }
-.sidebar-item.active {
-  color: #fff; background: rgba(99,102,241,.15);
-  box-shadow: inset 0 0 0 1px rgba(99,102,241,.25);
+.sub-nav .sn-app-item:hover { color: #e2e8f0; background: rgba(255,255,255,.04); }
+.sub-nav .sn-app-item.active {
+  color: #fff; background: linear-gradient(135deg, var(--primary-600), var(--primary-700));
+  box-shadow: 0 6px 16px -2px rgba(79,70,229,.55), inset 0 1px 0 rgba(255,255,255,.15);
 }
-.sidebar-item.active::before {
-  content: ''; position: absolute; left: -10px; top: 50%; transform: translateY(-50%);
+.sub-nav .sn-app-item.active::before {
+  content: ''; position: absolute; left: -8px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 14px; border-radius: 0 3px 3px 0; background: var(--primary-400);
+}
+.sub-nav .sn-app-ico {
+  width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.05); color: #94a3b8;
+  font-size: 12px; font-weight: 600;
+}
+.sub-nav .sn-app-item.active .sn-app-ico { background: rgba(255,255,255,.2); color: #fff; }
+.sub-nav .sn-app-txt { flex: 1; min-width: 0; }
+.sub-nav .sn-app-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.sub-nav .sn-app-id { font-size: 10.5px; color: #64748b; font-family: ui-monospace, monospace; margin-top: 1px; }
+.sub-nav .sn-app-item.active .sn-app-id { color: rgba(255,255,255,.7); }
+
+.sub-nav .sn-divider { height: 1px; background: rgba(255,255,255,.05); margin: 8px 12px; }
+.sub-nav .sn-menu { flex: 1; padding: 4px 8px 16px; overflow-y: auto; }
+.sub-nav .sn-menu-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; margin-bottom: 2px; border-radius: 7px;
+  color: #94a3b8; font-size: 13px; cursor: pointer; position: relative;
+  transition: color .18s, background-color .18s;
+}
+.sub-nav .sn-menu-item:hover { color: #e2e8f0; background: rgba(255,255,255,.03); }
+.sub-nav .sn-menu-item.active {
+  color: #fff; background: rgba(99,102,241,.18);
+  box-shadow: inset 0 0 0 1px rgba(99,102,241,.28);
+}
+.sub-nav .sn-menu-item.active::before {
+  content: ''; position: absolute; left: -8px; top: 50%; transform: translateY(-50%);
   width: 3px; height: 14px; border-radius: 0 3px 3px 0; background: var(--primary-500);
 }
-.sidebar-item svg.si { width: 15px; height: 15px; flex-shrink: 0; opacity: .85; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.sidebar-item.active svg.si { opacity: 1; }
+.sub-nav .sn-menu-item svg { width: 14px; height: 14px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.sub-nav .sn-menu-item.active svg { opacity: 1; }
 
 /* ============ 主面板 ============ */
+
 .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 header {
   height: 60px; background: #fff;
@@ -296,54 +320,77 @@ table.tbl tbody tr:last-child td:last-child { border-radius: 0 0 var(--radius-md
 <body>
 <div class="body-wrap">
 
-  <!-- ======== 应用列表栏（低代码平台视角：多应用切换） ======== -->
-  <aside class="app-list">
-    <div class="al-brand">
-      <div class="al-logo">LC</div>
+  <!-- ======== 低代码平台主导航 ======== -->
+  <aside class="platform-nav">
+    <div class="pn-brand">
+      <div class="pn-logo">LC</div>
       <div>
-        <div class="al-title">低代码平台</div>
-        <div class="al-sub">Low-Code Platform</div>
+        <div class="pn-title">低代码平台</div>
+        <div class="pn-sub">Low-Code Platform</div>
       </div>
     </div>
-    <div class="al-label">我的应用 <span class="al-count" id="appCount">3</span></div>
-    <div class="al-scroll" id="appListWrap">
-      <!-- JS 渲染应用列表 -->
+    <div class="pn-group-label">业务中心</div>
+    <div class="pn-item active">
+      <svg class="pn-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>应用管理</span>
+      <span class="pn-arrow">›</span>
+    </div>
+    <div class="pn-item">
+      <svg class="pn-icon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+      <span>数据管理</span>
+    </div>
+    <div class="pn-item">
+      <svg class="pn-icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>用户管理</span>
+    </div>
+    <div class="pn-group-label" style="margin-top:auto">系统</div>
+    <div class="pn-item">
+      <svg class="pn-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>系统设置</span>
     </div>
   </aside>
 
-  <!-- ======== 功能菜单栏 ======== -->
-  <aside class="menu-col">
-    <div class="mc-label">应用运行运营</div>
-    <nav>
-      <div class="sidebar-item active" data-page="overview">
-        <svg class="si" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+  <!-- ======== 应用管理二级侧栏 ======== -->
+  <aside class="sub-nav">
+    <div class="sn-section-title">我的应用 <span class="count" id="appCount">3</span></div>
+    <div class="sn-app-scroll" id="appListWrap">
+      <!-- JS 渲染应用卡片 -->
+    </div>
+
+    <div class="sn-divider"></div>
+
+    <div class="sn-section-title" style="padding-top:4px">应用运行运营</div>
+    <nav class="sn-menu">
+      <div class="sn-menu-item active" data-page="overview">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
         <span>应用总览</span>
       </div>
-      <div class="sidebar-item" data-page="info">
-        <svg class="si" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <div class="sn-menu-item" data-page="info">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         <span>应用信息</span>
       </div>
-      <div class="sidebar-item" data-page="adopt">
-        <svg class="si" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-9 9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><circle cx="12" cy="12" r="2"/></svg>
+      <div class="sn-menu-item" data-page="adopt">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-9 9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><circle cx="12" cy="12" r="2"/></svg>
         <span>版本采用</span>
       </div>
-      <div class="sidebar-item" data-page="runtime">
-        <svg class="si" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <div class="sn-menu-item" data-page="runtime">
+        <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         <span>运行情况</span>
       </div>
-      <div class="sidebar-item" data-page="changes">
-        <svg class="si" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <div class="sn-menu-item" data-page="changes">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         <span>变更记录</span>
       </div>
     </nav>
   </aside>
 
-  <!-- ======== 主面板 ======== -->
-  <section class="main-col">
+<section class="main-col">
     <header>
       <div class="header-left">
         <div class="crumb">
           <span class="cr-root">低代码平台</span>
+          <span class="cr-sep">›</span>
+          <span class="cr-root">应用管理</span>
           <span class="cr-sep">›</span>
           <span class="cr-root">应用运行运营</span>
           <span class="cr-sep">›</span>
@@ -501,7 +548,7 @@ const closeModal = (id) => $('#'+id).classList.remove('show');
 function renderAppList() {
   const wrap = $('#appListWrap');
   wrap.innerHTML = APPS.map(a => `
-    <div class="app-item ${a.applicationId === state.activeAppId ? 'active' : ''}" data-app="${a.applicationId}">
+    <div class="sn-app-item ${a.applicationId === state.activeAppId ? 'active' : ''}" data-app="${a.applicationId}">
       <div class="ai-icon">${a.initials}</div>
       <div class="ai-text">
         <div class="ai-name" title="${a.applicationName}">${a.applicationName}</div>
@@ -509,7 +556,7 @@ function renderAppList() {
       </div>
     </div>
   `).join('');
-  $$('.app-item').forEach(el => el.addEventListener('click', () => {
+  $$('.sn-app-item').forEach(el => el.addEventListener('click', () => {
     state.activeAppId = el.dataset.app;
     renderAppList(); renderAll();
   }));
@@ -521,7 +568,7 @@ function renderAppList() {
 /* ============ 页面切换 ============ */
 function showPage(name) {
   state.page = name;
-  $$('.sidebar-item').forEach(el => el.classList.toggle('active', el.dataset.page === name));
+  $$('.sn-menu-item').forEach(el => el.classList.toggle('active', el.dataset.page === name));
   renderAll();
   // 更新面包屑最后一节
   const pageMap = { overview:'应用总览', info:'应用信息', adopt:'版本采用', runtime:'运行情况', changes:'变更记录' };
@@ -988,7 +1035,7 @@ function renderAll() {
 /* ============ 绑定 ============ */
 renderAppList();
 renderAll();
-$$('.sidebar-item').forEach(el => el.addEventListener('click', () => showPage(el.dataset.page)));
+$$('.sn-menu-item').forEach(el => el.addEventListener('click', () => showPage(el.dataset.page)));
 document.querySelectorAll('.modal-mask').forEach(m => m.addEventListener('click', e => { if (e.target===m) m.classList.remove('show'); }));
 </script>
 </body>
