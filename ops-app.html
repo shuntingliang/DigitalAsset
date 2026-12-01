@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>低代码平台 · 应用运行运营</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* ============ Design Tokens ============ */
+:root {
+  --primary-50:  #eef2ff; --primary-100: #e0e7ff; --primary-200: #c7d2fe;
+  --primary-400: #818cf8; --primary-500: #6366f1; --primary-600: #4f46e5;
+  --primary-700: #4338ca; --primary-ring: rgba(99,102,241,.18);
+  --bg-page: #f6f7fb; --bg-card: #fff; --bg-surface: #fafbff;
+  --bg-hover: #f1f3f9; --bg-soft: #f4f5f9;
+  --text-1: #0f172a; --text-2: #334155; --text-3: #64748b; --text-4: #94a3b8;
+  --border-soft: #ebeef5; --border-line: #e4e7ef; --border-strong: #d0d5df;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px; --radius-xl: 18px;
+  --shadow-xs: 0 1px 2px rgba(15,23,42,.04);
+  --shadow-sm: 0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.03);
+  --shadow-md: 0 4px 12px rgba(15,23,42,.07), 0 2px 4px rgba(15,23,42,.04);
+  --shadow-lg: 0 12px 28px -6px rgba(15,23,42,.12), 0 4px 10px rgba(15,23,42,.06);
+  --green-bg:#ecfdf5;--green-text:#047857;--green-bd:#a7f3d0;--green-dot:#10b981;
+  --orange-bg:#fffbeb;--orange-text:#b45309;--orange-bd:#fde68a;--orange-dot:#f59e0b;
+  --red-bg:#fef2f2;--red-text:#b91c1c;--red-bd:#fecaca;--red-dot:#ef4444;
+}
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  min-height: 100%; display: flex; flex-direction: row;
+  font-family: -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Inter","Segoe UI",Arial,sans-serif;
+  background: var(--bg-page); color: var(--text-2); font-size: 14px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; cursor: pointer; }
+::selection { background: var(--primary-100); color: var(--primary-700); }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #d4dae6; border-radius: 6px; }
+
+/* ============ 整体布局 ============ */
+.body-wrap { display: flex; width: 100%; min-height: 100vh; }
+
+/* ============ 应用列表栏（最左侧窄栏） ============ */
+.app-list {
+  width: 220px; flex-shrink: 0;
+  background: #0b1120;
+  border-right: 1px solid rgba(255,255,255,.04);
+  display: flex; flex-direction: column;
+  min-height: 100vh;
+}
+.app-list .al-brand {
+  padding: 16px 18px 14px; border-bottom: 1px solid rgba(255,255,255,.05);
+  display: flex; align-items: center; gap: 10px;
+}
+.app-list .al-logo {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-700));
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 13px;
+  box-shadow: 0 4px 10px rgba(79,70,229,.45), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.app-list .al-title { color: #fff; font-size: 13.5px; font-weight: 600; letter-spacing: -.01em; }
+.app-list .al-sub { color: #64748b; font-size: 10.5px; letter-spacing: .08em; }
+.app-list .al-label {
+  padding: 14px 18px 8px;
+  font-size: 10px; color: #475569; letter-spacing: .12em; text-transform: uppercase;
+}
+.app-list .al-count { margin-left: auto; color: #475569; font-size: 11px; }
+.app-list .al-scroll { flex: 1; overflow-y: auto; padding: 2px 10px 10px; }
+.app-list .app-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 10px; margin-bottom: 2px; border-radius: 8px;
+  color: #94a3b8; font-size: 13px; cursor: pointer;
+  transition: color .18s, background .18s; position: relative;
+}
+.app-list .app-item:hover { color: #e2e8f0; background: rgba(255,255,255,.04); }
+.app-list .app-item.active {
+  color: #fff; background: linear-gradient(135deg, var(--primary-600), var(--primary-700));
+  box-shadow: 0 6px 16px -2px rgba(79,70,229,.55), inset 0 1px 0 rgba(255,255,255,.15);
+}
+.app-list .app-item.active::before {
+  content: ''; position: absolute; left: -10px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 14px; border-radius: 0 3px 3px 0; background: var(--primary-400);
+}
+.app-list .ai-icon {
+  width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.05); color: #94a3b8;
+  font-size: 13px; font-weight: 600; letter-spacing: -.02em;
+}
+.app-list .app-item.active .ai-icon { background: rgba(255,255,255,.18); color: #fff; }
+.app-list .ai-text { flex: 1; min-width: 0; }
+.app-list .ai-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.app-list .ai-id { font-size: 10.5px; color: #64748b; font-family: ui-monospace, monospace; margin-top: 1px; }
+.app-list .app-item.active .ai-id { color: rgba(255,255,255,.7); }
+
+/* ============ 功能菜单栏 ============ */
+.menu-col {
+  width: 200px; flex-shrink: 0;
+  background: #0f1525;
+  border-right: 1px solid rgba(255,255,255,.03);
+  display: flex; flex-direction: column;
+  min-height: 100vh;
+}
+.menu-col .mc-label {
+  padding: 18px 18px 10px;
+  font-size: 10px; color: #475569; letter-spacing: .12em; text-transform: uppercase;
+}
+.menu-col nav { flex: 1; padding: 0 10px; }
+.sidebar-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; margin-bottom: 2px;
+  color: #94a3b8; font-size: 13.5px; border-radius: 8px;
+  cursor: pointer; position: relative;
+  transition: color .18s, background-color .18s;
+}
+.sidebar-item:hover { color: #e2e8f0; background: rgba(255,255,255,.03); }
+.sidebar-item.active {
+  color: #fff; background: rgba(99,102,241,.15);
+  box-shadow: inset 0 0 0 1px rgba(99,102,241,.25);
+}
+.sidebar-item.active::before {
+  content: ''; position: absolute; left: -10px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 14px; border-radius: 0 3px 3px 0; background: var(--primary-500);
+}
+.sidebar-item svg.si { width: 15px; height: 15px; flex-shrink: 0; opacity: .85; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sidebar-item.active svg.si { opacity: 1; }
+
+/* ============ 主面板 ============ */
+.main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+header {
+  height: 60px; background: #fff;
+  border-bottom: 1px solid var(--border-line);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; position: sticky; top: 0; z-index: 30;
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.header-left .crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.header-left .crumb .cr-sep { color: #cbd5e1; font-size: 11px; }
+.header-left .crumb .cr-root { color: var(--text-3); cursor: pointer; }
+.header-left .crumb .cr-root:hover { color: var(--primary-600); }
+.header-left .crumb .cr-cur { color: var(--text-1); font-weight: 600; }
+.header-search {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-soft); border: 1px solid var(--border-soft);
+  padding: 7px 14px; border-radius: 8px;
+  color: var(--text-4); font-size: 12.5px; width: 260px;
+}
+.header-search:hover { background: var(--bg-hover); }
+.header-search .sc-key { margin-left: auto; padding: 1px 6px; border: 1px solid var(--border-line); border-radius: 4px; font-family: ui-monospace, monospace; font-size: 10px; color: var(--text-4); }
+.header-search svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+.header-right { display: flex; align-items: center; gap: 18px; }
+.header-right .hello { color: var(--text-3); font-size: 13px; }
+.header-right .hello b { color: var(--text-1); font-weight: 600; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary-100), var(--primary-200));
+  color: var(--primary-700); font-weight: 600; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(99,102,241,.15);
+}
+
+/* ============ 页面 ============ */
+main#pageContainer { padding: 28px 28px 32px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; gap: 16px; }
+.page-head h1 { font-size: 22px; font-weight: 700; color: var(--text-1); letter-spacing: -.015em; display: flex; align-items: center; gap: 10px; }
+.page-head h1::before { content: ''; width: 4px; height: 22px; border-radius: 3px; background: linear-gradient(180deg, var(--primary-500), var(--primary-700)); }
+.page-head .sub { font-size: 13px; color: var(--text-4); margin-top: 4px; }
+
+/* ============ 按钮 ============ */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 500; letter-spacing: -.005em; transition: all .18s; border: 1px solid transparent; user-select: none; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: linear-gradient(135deg, var(--primary-500), var(--primary-700)); color: #fff; border-color: var(--primary-700); box-shadow: 0 2px 6px rgba(79,70,229,.3), inset 0 1px 0 rgba(255,255,255,.2); }
+.btn-primary:hover { filter: brightness(1.05); box-shadow: 0 6px 14px rgba(79,70,229,.4), inset 0 1px 0 rgba(255,255,255,.15); }
+.btn-default { background: #fff; color: var(--text-2); border-color: var(--border-line); box-shadow: var(--shadow-xs); }
+.btn-default:hover { background: var(--bg-surface); border-color: var(--border-strong); }
+.btn-link { color: var(--primary-600); font-size: 13.5px; font-weight: 500; background: none; border: none; padding: 0; transition: color .15s; }
+.btn-link:hover { color: var(--primary-700); }
+.btn-link[disabled], .btn-link:disabled { color: #9ca3af; cursor: not-allowed; }
+.btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+
+/* ============ 标签 ============ */
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; border: 1px solid transparent; line-height: 1.4; }
+.tag::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+.tag-green { background: var(--green-bg); color: var(--green-text); border-color: var(--green-bd); }
+.tag-green::before { background: var(--green-dot); }
+.tag-blue { background: var(--primary-50); color: var(--primary-700); border-color: var(--primary-200); }
+.tag-blue::before { background: var(--primary-500); }
+.tag-orange { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-bd); }
+.tag-orange::before { background: var(--orange-dot); }
+.tag-gray { background: var(--bg-soft); color: var(--text-2); border-color: var(--border-line); }
+.tag-gray::before { background: #9ca3af; }
+.tag-red { background: var(--red-bg); color: var(--red-text); border-color: var(--red-bd); }
+.tag-red::before { background: var(--red-dot); }
+
+/* ============ 卡片 ============ */
+.card { background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--border-soft); box-shadow: var(--shadow-xs); transition: box-shadow .25s, border-color .25s, transform .25s; }
+.card:hover { box-shadow: var(--shadow-sm); border-color: var(--border-line); }
+.card-header { padding: 16px 22px; border-bottom: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card-header .card-title { font-size: 14px; font-weight: 600; color: var(--text-1); position: relative; padding-left: 12px; letter-spacing: -.005em; }
+.card-header .card-title::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; border-radius: 3px; background: linear-gradient(180deg, var(--primary-500), var(--primary-700)); }
+.card-header .card-sub { color: var(--text-4); font-size: 12px; }
+.card-body { padding: 22px; }
+
+/* ============ 表格 ============ */
+table.tbl { width: 100%; font-size: 13.5px; border-collapse: separate; border-spacing: 0; }
+table.tbl thead th { padding: 11px 16px; text-align: left; color: var(--text-4); font-weight: 600; background: #fafbff; border-bottom: 1px solid var(--border-soft); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+table.tbl thead th:first-child { border-radius: var(--radius-md) 0 0 0; }
+table.tbl thead th:last-child { border-radius: 0 var(--radius-md) 0 0; }
+table.tbl tbody td { padding: 13px 16px; border-bottom: 1px solid #f1f3f9; color: var(--text-2); transition: background-color .15s; vertical-align: middle; }
+table.tbl tbody tr:nth-child(even) td { background: #fbfbfe; }
+table.tbl tbody tr:hover td { background: var(--primary-50) !important; }
+table.tbl tbody tr:last-child td { border-bottom: none; }
+table.tbl tbody tr:last-child td:first-child { border-radius: 0 0 0 var(--radius-md); }
+table.tbl tbody tr:last-child td:last-child { border-radius: 0 0 var(--radius-md) 0; }
+
+/* ============ 指标卡 ============ */
+.metric { position: relative; background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--border-soft); padding: 22px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow-xs); transition: all .25s ease; overflow: hidden; }
+.metric::before { content: ''; position: absolute; top: -20px; right: -20px; width: 100px; height: 100px; background: radial-gradient(circle at top right, rgba(99,102,241,.1), transparent 60%); border-radius: 50%; pointer-events: none; }
+.metric:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--border-line); }
+.metric .label { font-size: 12px; color: var(--text-3); font-weight: 500; }
+.metric .value { font-size: 28px; font-weight: 700; color: var(--text-1); letter-spacing: -.02em; line-height: 1.2; }
+.metric .hint { font-size: 12px; color: var(--text-4); }
+
+/* ============ 字段 ============ */
+.field { display: flex; gap: 14px; font-size: 14px; padding: 12px 0; border-bottom: 1px dashed #eef0f5; }
+.field:last-child { border-bottom: none; }
+.field .k { color: var(--text-3); width: 136px; flex-shrink: 0; font-size: 13px; display: flex; align-items: center; }
+.field .k::before { content: ''; width: 3px; height: 3px; border-radius: 50%; background: #cbd5e1; margin-right: 8px; }
+.field .v { color: var(--text-2); flex: 1; }
+.field .v.readonly { color: var(--text-4); font-style: italic; }
+
+/* ============ Modal ============ */
+.modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 40; display: none; align-items: center; justify-content: center; animation: maskIn .22s ease; }
+.modal-mask.show { display: flex; }
+@keyframes maskIn { from { opacity: 0; } to { opacity: 1; } }
+.modal { background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgba(15,23,42,.05), 0 30px 60px -15px rgba(15,23,42,.3); width: 560px; max-height: 85vh; display: flex; flex-direction: column; animation: modalIn .28s cubic-bezier(.16,1,.3,1); }
+.modal.lg { width: 680px; }
+@keyframes modalIn { from { transform: translateY(12px) scale(.97); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+.modal-header { padding: 16px 24px; border-bottom: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, #fafbff 0%, #ffffff 100%); border-radius: 14px 14px 0 0; }
+.modal-header .font-semibold { font-size: 15px; color: var(--text-1); font-weight: 600; }
+.modal-body { padding: 24px; overflow: auto; flex: 1; }
+.modal-footer { padding: 14px 24px; border-top: 1px solid var(--border-soft); display: flex; justify-content: flex-end; gap: 10px; background: #fafbfe; border-radius: 0 0 14px 14px; }
+.modal-header button.close { width: 30px; height: 30px; border-radius: 7px; border: none; background: none; color: var(--text-4); font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; transition: all .15s; }
+.modal-header button.close:hover { background: #eef0f6; color: var(--text-1); }
+
+/* ============ 关系 ============ */
+.rel-arrow { width: 2px; height: 24px; background: linear-gradient(180deg, #d4dae6, #94a3b8); margin: 8px auto; position: relative; border-radius: 2px; }
+.rel-arrow::after { content: ''; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #94a3b8; }
+
+/* ============ Toast ============ */
+.toast { position: fixed; top: 28px; right: 28px; z-index: 100; padding: 12px 18px 12px 14px; background: linear-gradient(135deg, #059669, #047857); color: #fff; border-radius: 10px; box-shadow: 0 10px 28px rgba(5,150,105,.35), 0 2px 6px rgba(0,0,0,.1); font-size: 14px; display: none; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,.15); font-weight: 500; }
+.toast::before { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E"); width: 18px; height: 18px; }
+.toast.show { display: flex; animation: toastIn .35s cubic-bezier(.16,1,.3,1); }
+@keyframes toastIn { from { transform: translateY(-14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* ============ 表单 ============ */
+.form-label { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 5px; font-weight: 500; }
+.form-input { width: 100%; border: 1px solid var(--border-line); border-radius: 8px; padding: 8px 12px; font-size: 14px; font-family: inherit; transition: border-color .18s, box-shadow .18s; background: #fff; color: var(--text-2); }
+.form-input:hover { border-color: var(--border-strong); }
+.form-input:focus { outline: none; border-color: var(--primary-500); box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+.form-input[readonly] { background: #f8f9fd; color: var(--text-4); cursor: default; }
+
+/* ============ 关系节点 ============ */
+.rel-node { background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--border-soft); padding: 14px 28px; text-align: center; box-shadow: var(--shadow-xs); transition: all .2s; }
+.rel-node:hover { border-color: var(--border-line); box-shadow: var(--shadow-sm); }
+.rel-node .t { font-size: 12px; color: var(--text-3); margin-bottom: 4px; letter-spacing: .02em; }
+.rel-node .v { font-weight: 600; color: var(--text-1); font-size: 14px; }
+.rel-node .s { font-size: 12px; color: var(--text-4); margin-top: 3px; }
+
+/* ============ 校验 ============ */
+.check-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; padding: 5px 0 5px 10px; }
+.check-item.ok { color: var(--green-text); }
+.check-item.warn { color: var(--orange-text); }
+.check-item .icon { flex-shrink: 0; margin-top: 1px; font-weight: 700; }
+.check-item.ok .icon { color: var(--green-dot); }
+.check-item.warn .icon { color: var(--orange-dot); }
+
+/* ============ 工具类 ============ */
+.flex{display:flex;}.inline-flex{display:inline-flex;}.hidden{display:none!important;}.block{display:block;}.flex-col{flex-direction:column;}
+.flex-1{flex:1 1 0%;}.shrink-0{flex-shrink:0;}.min-w-0{min-width:0;}
+.items-center{align-items:center;}.items-start{align-items:flex-start;}.items-end{align-items:flex-end;}
+.justify-between{justify-content:space-between;}.justify-end{justify-content:flex-end;}.justify-center{justify-content:center;}
+.gap-1{gap:4px;}.gap-1\.5{gap:6px;}.gap-2{gap:8px;}.gap-2\.5{gap:10px;}.gap-3{gap:12px;}.gap-4{gap:16px;}.gap-6{gap:24px;}
+.grid{display:grid;}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}.col-span-2{grid-column:span 2;}
+.w-full{width:100%;}.w-56{width:224px;}
+.p-5{padding:20px;}.p-6{padding:24px;}.px-6{padding-left:24px;padding-right:24px;}
+.py-2{padding-top:8px;padding-bottom:8px;}.py-4{padding-top:16px;padding-bottom:16px;}.pt-6{padding-top:24px;}.pb-3{padding-bottom:12px;}.pb-5{padding-bottom:20px;}
+.mt-1{margin-top:4px;}.mb-2{margin-bottom:8px;}.mb-4{margin-bottom:16px;}.mb-5{margin-bottom:20px;}
+.text-xs{font-size:12px;}.text-sm{font-size:14px;}.text-2xl{font-size:24px;}
+.font-medium{font-weight:500;}.font-semibold{font-weight:600;}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+.text-gray-400{color:#94a3b8;}.text-gray-500{color:#6b7280;}.text-gray-600{color:#4b5563;}.text-gray-700{color:#374151;}
+.text-gray-800{color:#1f2937;}.text-gray-900{color:#111827;}.text-blue-600{color:#2563eb;}.text-red-600{color:#dc2626;}
+.text-white{color:#fff;}.italic{font-style:italic;}.cursor-pointer{cursor:pointer;}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+</style>
+</head>
+<body>
+<div class="body-wrap">
+
+  <!-- ======== 应用列表栏（低代码平台视角：多应用切换） ======== -->
+  <aside class="app-list">
+    <div class="al-brand">
+      <div class="al-logo">LC</div>
+      <div>
+        <div class="al-title">低代码平台</div>
+        <div class="al-sub">Low-Code Platform</div>
+      </div>
+    </div>
+    <div class="al-label">我的应用 <span class="al-count" id="appCount">3</span></div>
+    <div class="al-scroll" id="appListWrap">
+      <!-- JS 渲染应用列表 -->
+    </div>
+  </aside>
+
+  <!-- ======== 功能菜单栏 ======== -->
+  <aside class="menu-col">
+    <div class="mc-label">应用运行运营</div>
+    <nav>
+      <div class="sidebar-item active" data-page="overview">
+        <svg class="si" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>应用总览</span>
+      </div>
+      <div class="sidebar-item" data-page="info">
+        <svg class="si" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>应用信息</span>
+      </div>
+      <div class="sidebar-item" data-page="adopt">
+        <svg class="si" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-9 9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><circle cx="12" cy="12" r="2"/></svg>
+        <span>版本采用</span>
+      </div>
+      <div class="sidebar-item" data-page="runtime">
+        <svg class="si" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span>运行情况</span>
+      </div>
+      <div class="sidebar-item" data-page="changes">
+        <svg class="si" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>变更记录</span>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- ======== 主面板 ======== -->
+  <section class="main-col">
+    <header>
+      <div class="header-left">
+        <div class="crumb">
+          <span class="cr-root">低代码平台</span>
+          <span class="cr-sep">›</span>
+          <span class="cr-root">应用运行运营</span>
+          <span class="cr-sep">›</span>
+          <span id="crumb" class="cr-cur">应用总览</span>
+        </div>
+      </div>
+      <div class="header-search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>搜索应用、版本、记录…</span>
+        <span class="sc-key">⌘K</span>
+      </div>
+      <div class="header-right">
+        <div class="hello">你好，<b>张三</b></div>
+        <div class="avatar">张</div>
+      </div>
+    </header>
+
+    <main id="pageContainer"></main>
+  </section>
+</div>
+
+<!-- 编辑应用信息 Modal -->
+<div class="modal-mask" id="editModal">
+  <div class="modal">
+    <div class="modal-header"><span class="font-semibold">编辑应用信息</span><button class="close" onclick="closeModal('editModal')">×</button></div>
+    <div class="modal-body" id="editBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('editModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 采用新版本 Modal -->
+<div class="modal-mask" id="adoptModal">
+  <div class="modal lg">
+    <div class="modal-header"><span class="font-semibold">采用新版本</span><button class="close" onclick="closeModal('adoptModal')">×</button></div>
+    <div class="modal-body" id="adoptBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('adoptModal')">取消</button>
+      <button class="btn btn-primary" id="adoptConfirm" onclick="confirmAdopt()">确认采用</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 核心字段提示（28 属性契约） ============
+ * 应用聚合根（14）: applicationId, applicationCode, applicationName, applicationType,
+ *   description, organizationId, ownerId, currentDeliveryVersionId, adoptedAt, adoptedBy,
+ *   applicationStatus, registeredAt, registeredBy, updatedAt
+ * 应用生命周期记录（7）: recordId, action, previousStatus, currentStatus,
+ *   operatorId, operatedAt, reason
+ * 版本采用记录（7）: recordId, previousDeliveryVersionId, currentDeliveryVersionId,
+ *   action, operatorId, operatedAt, reason
+ */
+
+const $$ = s => document.querySelectorAll(s);
+const $ = s => document.querySelector(s);
+
+/* ============ 应用数据（多应用） ============ */
+const APPS = [
+  {
+    applicationId: 'APP-ENERGY-001', applicationCode: 'APP-ENERGY-001',
+    applicationName: '园区能源管理平台', applicationType: '业务应用',
+    description: '面向园区能源管理、能耗分析与运营管理。',
+    organizationId: '数字化事业部', ownerId: '张三',
+    initials: '能',
+    currentDeliveryVersionId: 'DV-2026-041', currentVersionLabel: 'V2.4.1', snapshotId: 'SNAP-2026-038',
+    adoptedAt: '2026-11-28 15:42', adoptedBy: '张三',
+    applicationStatus: '已启用',
+    registeredAt: '2026-06-12 10:23:16', registeredBy: '张三',
+    updatedAt: '2026-11-25 09:18:42',
+    runtime: { instances: 3, healthy: 3, healthText: '健康', recentCheck: '2分钟前', avail: '99.98%', cpu: 38, mem: 61, resp: '186ms', anomalies: 0 }
+  },
+  {
+    applicationId: 'APP-IOT-014', applicationCode: 'APP-IOT-014',
+    applicationName: '设备物联监控中台', applicationType: '平台应用',
+    description: '统一接入园区设备采集数据，提供实时监控、告警规则与趋势分析。',
+    organizationId: '物联网事业部', ownerId: '李四',
+    initials: '物',
+    currentDeliveryVersionId: 'DV-2026-038', currentVersionLabel: 'V1.8.3', snapshotId: 'SNAP-2026-030',
+    adoptedAt: '2026-11-15 11:20', adoptedBy: '李四',
+    applicationStatus: '已启用',
+    registeredAt: '2025-12-03 14:05:10', registeredBy: '李四',
+    updatedAt: '2026-11-20 16:42:05',
+    runtime: { instances: 5, healthy: 5, healthText: '健康', recentCheck: '3分钟前', avail: '99.92%', cpu: 52, mem: 68, resp: '243ms', anomalies: 0 }
+  },
+  {
+    applicationId: 'APP-DATA-009', applicationCode: 'APP-DATA-009',
+    applicationName: '数据资产运营平台', applicationType: '业务应用',
+    description: '统一数据资产管理、治理和运营，支撑数据合规与开放共享。',
+    organizationId: '数据中台部', ownerId: '王五',
+    initials: '数',
+    currentDeliveryVersionId: 'DV-2026-029', currentVersionLabel: 'V3.1.0', snapshotId: 'SNAP-2026-022',
+    adoptedAt: '2026-09-22 09:08', adoptedBy: '王五',
+    applicationStatus: '已停用',
+    registeredAt: '2025-03-18 11:55:02', registeredBy: '王五',
+    updatedAt: '2026-10-15 10:21:33',
+    runtime: { instances: 2, healthy: 1, healthText: '异常', recentCheck: '5分钟前', avail: '92.35%', cpu: 76, mem: 81, resp: '412ms', anomalies: 1 }
+  }
+];
+
+/* ============ 全局状态 ============ */
+const state = {
+  activeAppId: 'APP-ENERGY-001',
+  page: 'overview',
+  // 交付版本候选
+  candidates: [
+    { deliveryVersionId: 'DV-2026-041', versionLabel: 'V2.4.1', snapshotId: 'SNAP-2026-038', deliverStatus: '已发布', checkResult: '通过', publishedAt: '2026-11-28', adoptable: true },
+    { deliveryVersionId: 'DV-2026-035', versionLabel: 'V2.4.0', snapshotId: 'SNAP-2026-032', deliverStatus: '已发布', checkResult: '通过', publishedAt: '2026-11-12', adoptable: false },
+    { deliveryVersionId: 'DV-2026-044', versionLabel: 'V2.5.0-rc1', snapshotId: 'SNAP-2026-041', deliverStatus: '待发布', checkResult: '未完成', publishedAt: '', adoptable: false }
+  ],
+  // 应用生命周期记录（7 属性）
+  lifecycleRecords: [
+    { recordId: 'LS-0003', action: '启用', previousStatus: '已停用', currentStatus: '已启用', operatorId: '张三', operatedAt: '2026-11-28 15:42', reason: '恢复正常使用' },
+    { recordId: 'LS-0002', action: '停用', previousStatus: '已启用', currentStatus: '已停用', operatorId: '李四', operatedAt: '2026-10-15 10:21', reason: '系统维护' },
+    { recordId: 'LS-0001', action: '登记', previousStatus: '—', currentStatus: '已登记', operatorId: '张三', operatedAt: '2026-06-12 10:23', reason: '应用创建' }
+  ],
+  // 版本采用记录（7 属性）
+  adoptRecords: [
+    { recordId: 'VAR-0003', previousDeliveryVersionId: 'DV-2026-035', previousVersionLabel: 'V2.4.0', currentDeliveryVersionId: 'DV-2026-041', currentVersionLabel: 'V2.4.1', action: '版本切换', operatorId: '张三', operatedAt: '2026-11-28 15:42', reason: '生产问题修复版本' },
+    { recordId: 'VAR-0002', previousDeliveryVersionId: 'DV-2026-021', previousVersionLabel: 'V2.3.2', currentDeliveryVersionId: 'DV-2026-035', currentVersionLabel: 'V2.4.0', action: '版本切换', operatorId: '李四', operatedAt: '2026-11-12 10:05', reason: '功能升级' },
+    { recordId: 'VAR-0001', previousDeliveryVersionId: null, previousVersionLabel: null, currentDeliveryVersionId: 'DV-2026-001', currentVersionLabel: 'V1.0.0', action: '首次采用', operatorId: '张三', operatedAt: '2026-06-12 10:23', reason: '应用首次上线' }
+  ],
+  // 业务变更总记录
+  allChanges: [
+    { time: '2026-11-28 15:42', obj: '应用版本', op: '版本切换', before: 'V2.4.0', after: 'V2.4.1', operatorId: '张三', reason: '生产问题修复版本' },
+    { time: '2026-11-25 09:18', obj: '应用信息', op: '修改负责人', before: '李四', after: '张三', operatorId: '李四', reason: '负责人调整' },
+    { time: '2026-11-25 09:18', obj: '应用信息', op: '修改应用描述', before: '…', after: '…', operatorId: '李四', reason: '描述优化' },
+    { time: '2026-10-15 10:21', obj: '应用状态', op: '停用', before: '已启用', after: '已停用', operatorId: '李四', reason: '系统维护' },
+    { time: '2026-09-22 14:00', obj: '应用信息', op: '修改所属组织', before: '平台部', after: '数据中台部', operatorId: '王五', reason: '组织调整' }
+  ]
+};
+
+/* ============ 辅助 ============ */
+const app = () => APPS.find(a => a.applicationId === state.activeAppId) || APPS[0];
+const fmtTime = () => {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const statusTag = (cls, label) => `<span class="tag ${cls}">${label}</span>`;
+const showToast = (msg) => {
+  const t = $('#toast'); t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+};
+const openModal = (id) => $('#'+id).classList.add('show');
+const closeModal = (id) => $('#'+id).classList.remove('show');
+
+/* ============ 渲染应用列表（低代码平台视角核心） ============ */
+function renderAppList() {
+  const wrap = $('#appListWrap');
+  wrap.innerHTML = APPS.map(a => `
+    <div class="app-item ${a.applicationId === state.activeAppId ? 'active' : ''}" data-app="${a.applicationId}">
+      <div class="ai-icon">${a.initials}</div>
+      <div class="ai-text">
+        <div class="ai-name" title="${a.applicationName}">${a.applicationName}</div>
+        <div class="ai-id">${a.applicationCode}</div>
+      </div>
+    </div>
+  `).join('');
+  $$('.app-item').forEach(el => el.addEventListener('click', () => {
+    state.activeAppId = el.dataset.app;
+    renderAppList(); renderAll();
+  }));
+  $('#appCount').textContent = APPS.length;
+  // 面包屑应用名
+  const cr = $('#crumb'); if (cr && state.page === 'overview') cr.textContent = '应用总览 · ' + app().applicationName;
+}
+
+/* ============ 页面切换 ============ */
+function showPage(name) {
+  state.page = name;
+  $$('.sidebar-item').forEach(el => el.classList.toggle('active', el.dataset.page === name));
+  renderAll();
+  // 更新面包屑最后一节
+  const pageMap = { overview:'应用总览', info:'应用信息', adopt:'版本采用', runtime:'运行情况', changes:'变更记录' };
+  $('#crumb').textContent = pageMap[name] + ' · ' + app().applicationName;
+}
+
+/* ============ 应用总览 ============ */
+function renderOverview() {
+  const a = app();
+  const r = a.runtime;
+  $('#pageContainer').innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>应用总览</h1>
+        <div class="sub">查看 <b style="color:var(--text-1);font-weight:600">${a.applicationName}</b> 当前业务状态、采用版本及运行情况</div>
+      </div>
+      <div class="gap-2 flex">
+        <button class="btn btn-default" onclick="showPage('info')">查看应用信息</button>
+        <button class="btn btn-primary" onclick="showPage('adopt')">采用新版本</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-4 mb-5">
+      <div class="metric">
+        <div class="label">应用治理状态</div>
+        <div class="value">${statusTag(a.applicationStatus==='已启用'?'tag-green':'tag-gray',a.applicationStatus)}</div>
+        <div class="hint">${a.applicationStatus==='已启用'?'当前允许正常使用':'当前已停用'}</div>
+      </div>
+      <div class="metric">
+        <div class="label">当前采用交付版本</div>
+        <div class="value">${a.currentVersionLabel}</div>
+        <div class="hint">${a.currentDeliveryVersionId}</div>
+      </div>
+      <div class="metric">
+        <div class="label">生产部署</div>
+        <div class="value">${r.instances} / ${r.healthy}</div>
+        <div class="hint">全部运行中</div>
+      </div>
+      <div class="metric">
+        <div class="label">运行健康</div>
+        <div class="value">${statusTag(r.healthText==='健康'?'tag-green':'tag-red', r.healthText)}</div>
+        <div class="hint">最近检查：${r.recentCheck}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-6">
+      <!-- 应用信息摘要 -->
+      <div class="card col-span-2">
+        <div class="card-header">
+          <span class="card-title">应用信息摘要</span>
+          <button class="btn btn-default btn-sm" onclick="showPage('info')">查看详情 →</button>
+        </div>
+        <div class="card-body">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="field"><div class="k">应用标识</div><div class="v font-mono">${a.applicationId}</div></div>
+            <div class="field"><div class="k">应用编码</div><div class="v font-mono">${a.applicationCode}</div></div>
+            <div class="field"><div class="k">应用名称</div><div class="v">${a.applicationName}</div></div>
+            <div class="field"><div class="k">应用类型</div><div class="v">${a.applicationType}</div></div>
+            <div class="field"><div class="k">所属组织</div><div class="v">${a.organizationId}</div></div>
+            <div class="field"><div class="k">应用负责人</div><div class="v">${a.ownerId}</div></div>
+            <div class="field"><div class="k">当前采用交付版本</div><div class="v">${a.currentVersionLabel} / <span class="font-mono text-gray-500">${a.currentDeliveryVersionId}</span></div></div>
+            <div class="field"><div class="k">版本采用时间</div><div class="v">${a.adoptedAt}</div></div>
+            <div class="field"><div class="k">版本采用人</div><div class="v">${a.adoptedBy}</div></div>
+            <div class="field"><div class="k">应用治理状态</div><div class="v">${statusTag(a.applicationStatus==='已启用'?'tag-green':'tag-gray',a.applicationStatus)}</div></div>
+            <div class="field"><div class="k">登记时间</div><div class="v readonly">${a.registeredAt}</div></div>
+            <div class="field"><div class="k">登记人</div><div class="v readonly">${a.registeredBy}</div></div>
+            <div class="field"><div class="k">更新时间</div><div class="v readonly">${a.updatedAt}</div></div>
+            <div class="field"><div class="k">应用描述</div><div class="v">${a.description}</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 当前采用关系 -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">当前采用关系</span><span class="card-sub">业务关系</span></div>
+        <div class="card-body flex flex-col items-center pt-6 pb-5">
+          <div class="rel-node">
+            <div class="t">应用</div>
+            <div class="v">${a.applicationName}</div>
+            <div class="s font-mono">${a.applicationId}</div>
+          </div>
+          <div class="rel-arrow"></div>
+          <div class="rel-node">
+            <div class="t">交付版本</div>
+            <div class="v">${a.currentVersionLabel}</div>
+            <div class="s font-mono">${a.currentDeliveryVersionId}</div>
+          </div>
+          <div class="rel-arrow"></div>
+          <div class="rel-node">
+            <div class="t">应用快照</div>
+            <div class="v font-mono">${a.snapshotId}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 应用生命周期记录 -->
+    <div class="card mt-5" style="margin-top:20px">
+      <div class="card-header">
+        <span class="card-title">应用生命周期记录</span>
+        <span class="card-sub">状态变化记录</span>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>时间</th><th>操作类型</th><th>变更前状态</th><th>变更后状态</th><th>操作人</th><th>操作原因</th></tr></thead>
+        <tbody>
+          ${state.lifecycleRecords.map(r => `
+            <tr>
+              <td>${r.operatedAt}</td>
+              <td>${statusTag('tag-blue', r.action)}</td>
+              <td>${r.previousStatus}</td>
+              <td>${r.currentStatus}</td>
+              <td>${r.operatorId}</td>
+              <td>${r.reason}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ============ 应用信息 ============ */
+function renderInfo() {
+  const a = app();
+  $('#pageContainer').innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>应用信息</h1>
+        <div class="sub">维护 ${a.applicationName} 当前业务信息；系统生成信息及采用信息按业务规则只读</div>
+      </div>
+      <button class="btn btn-primary" onclick="openEdit()">编辑应用信息</button>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header"><span class="card-title">基础信息（聚合根）</span><span class="card-sub">可编辑：编码 / 名称 / 类型 / 描述 / 组织 / 负责人</span></div>
+      <div class="card-body">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="field"><div class="k">应用标识</div><div class="v font-mono readonly">${a.applicationId}</div></div>
+          <div class="field"><div class="k">应用编码</div><div class="v font-mono">${a.applicationCode}</div></div>
+          <div class="field"><div class="k">应用名称</div><div class="v">${a.applicationName}</div></div>
+          <div class="field"><div class="k">应用类型</div><div class="v">${a.applicationType}</div></div>
+          <div class="field"><div class="k">所属组织</div><div class="v">${a.organizationId}</div></div>
+          <div class="field"><div class="k">应用负责人</div><div class="v">${a.ownerId}</div></div>
+          <div class="field" style="grid-column:1/-1"><div class="k">应用描述</div><div class="v">${a.description}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-6">
+      <!-- 当前版本采用信息 -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">当前版本采用信息</span><span class="card-sub">业务规则驱动 · 只读</span></div>
+        <div class="card-body">
+          <div class="field"><div class="k">当前采用交付版本</div><div class="v"><span class="font-medium">${a.currentVersionLabel}</span> / <span class="font-mono text-gray-500">${a.currentDeliveryVersionId}</span></div></div>
+          <div class="field"><div class="k">版本采用时间</div><div class="v">${a.adoptedAt}</div></div>
+          <div class="field"><div class="k">版本采用人</div><div class="v">${a.adoptedBy}</div></div>
+        </div>
+      </div>
+
+      <!-- 登记及状态 -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">应用登记及状态信息</span></div>
+        <div class="card-body">
+          <div class="field"><div class="k">应用治理状态</div><div class="v">${statusTag(a.applicationStatus==='已启用'?'tag-green':'tag-gray',a.applicationStatus)}</div></div>
+          <div class="field"><div class="k">登记时间</div><div class="v readonly">${a.registeredAt}</div></div>
+          <div class="field"><div class="k">登记人</div><div class="v readonly">${a.registeredBy}</div></div>
+          <div class="field"><div class="k">更新时间</div><div class="v readonly">${a.updatedAt}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 应用生命周期记录（7 属性完整） -->
+    <div class="card mt-5" style="margin-top:20px">
+      <div class="card-header"><span class="card-title">应用生命周期记录</span><span class="card-sub">记录标识 / 操作类型 / 变更前状态 / 变更后状态 / 操作人 / 操作时间 / 操作原因</span></div>
+      <table class="tbl">
+        <thead><tr><th>记录标识</th><th>操作类型</th><th>变更前状态</th><th>变更后状态</th><th>操作人</th><th>操作时间</th><th>操作原因</th></tr></thead>
+        <tbody>
+          ${state.lifecycleRecords.map(r => `
+            <tr>
+              <td class="text-gray-400 font-mono text-xs">${r.recordId}</td>
+              <td>${statusTag('tag-blue', r.action)}</td>
+              <td>${r.previousStatus}</td>
+              <td>${r.currentStatus}</td>
+              <td>${r.operatorId}</td>
+              <td>${r.operatedAt}</td>
+              <td>${r.reason}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ============ 版本采用 ============ */
+function renderAdopt() {
+  const a = app();
+  $('#pageContainer').innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>版本采用</h1>
+        <div class="sub">为 ${a.applicationName} 选择交付版本作为当前采用版本，并形成采用记录</div>
+      </div>
+      <button class="btn btn-primary" onclick="openAdopt()">采用新版本</button>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header"><span class="card-title">当前采用版本</span></div>
+      <div class="card-body grid grid-cols-4 gap-3">
+        <div class="field"><div class="k">当前采用交付版本</div><div class="v"><span class="font-medium">${a.currentVersionLabel}</span> / <span class="font-mono text-gray-500">${a.currentDeliveryVersionId}</span></div></div>
+        <div class="field"><div class="k">对应应用快照</div><div class="v font-mono">${a.snapshotId}</div></div>
+        <div class="field"><div class="k">版本采用时间</div><div class="v">${a.adoptedAt}</div></div>
+        <div class="field"><div class="k">版本采用人</div><div class="v">${a.adoptedBy}</div></div>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header"><span class="card-title">可采用交付版本</span><span class="card-sub">仅满足业务条件的版本可执行"采用"</span></div>
+      <table class="tbl">
+        <thead><tr><th>交付版本</th><th>应用快照</th><th>交付状态</th><th>校验结果</th><th>发布时间</th><th>操作</th></tr></thead>
+        <tbody>
+          ${state.candidates.map(c => {
+            const isCurrent = c.deliveryVersionId === a.currentDeliveryVersionId;
+            return `
+            <tr>
+              <td><div class="font-medium text-gray-800">${c.versionLabel}</div><div class="text-xs text-gray-400 font-mono">${c.deliveryVersionId}</div></td>
+              <td class="font-mono text-xs text-gray-500">${c.snapshotId}</td>
+              <td>${statusTag(c.deliverStatus==='已发布'?'tag-green':'tag-orange', c.deliverStatus)}</td>
+              <td>${c.checkResult==='通过' ? statusTag('tag-green', '通过') : statusTag('tag-orange', c.checkResult)}</td>
+              <td>${c.publishedAt || '—'}</td>
+              <td>
+                ${isCurrent ? statusTag('tag-gray','当前采用') :
+                  c.adoptable ? `<button class="btn btn-link" onclick="openAdopt('${c.deliveryVersionId}')">采用</button>` :
+                  `<span class="text-gray-400 text-sm">不可采用</span>`}
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">版本采用记录</span><span class="card-sub">7 属性完整映射</span></div>
+      <table class="tbl">
+        <thead><tr><th>记录标识</th><th>操作类型</th><th>原采用交付版本</th><th>新采用交付版本</th><th>操作人</th><th>操作时间</th><th>采用或切换原因</th></tr></thead>
+        <tbody>
+          ${state.adoptRecords.map(r => `
+            <tr>
+              <td class="text-gray-400 font-mono text-xs">${r.recordId}</td>
+              <td>${statusTag(r.action==='首次采用'?'tag-blue':(r.action==='撤销采用'?'tag-orange':'tag-gray'))}${r.action}</td>
+              <td>${r.previousDeliveryVersionId ? `<div>${r.previousVersionLabel}</div><div class="text-xs text-gray-400 font-mono">${r.previousDeliveryVersionId}</div>` : '—'}</td>
+              <td><div class="font-medium text-gray-800">${r.currentVersionLabel}</div><div class="text-xs text-gray-400 font-mono">${r.currentDeliveryVersionId}</div></td>
+              <td>${r.operatorId}</td>
+              <td>${r.operatedAt}</td>
+              <td>${r.reason}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ============ 运行情况（只读） ============ */
+function renderRuntime() {
+  const a = app(); const r = a.runtime;
+  $('#pageContainer').innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>运行情况</h1>
+        <div class="sub">只读查看 ${a.applicationName} 部署实例与运行健康结果</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-4 mb-5">
+      <div class="metric">
+        <div class="label">整体健康</div>
+        <div class="value">${statusTag(r.healthText==='健康'?'tag-green':'tag-red', r.healthText)}</div>
+        <div class="hint">最近检查：${r.recentCheck}</div>
+      </div>
+      <div class="metric">
+        <div class="label">生产实例</div>
+        <div class="value">${r.instances} / ${r.healthy}</div>
+        <div class="hint">全部运行中</div>
+      </div>
+      <div class="metric">
+        <div class="label">接口可用率</div>
+        <div class="value">${r.avail}</div>
+        <div class="hint">生产环境</div>
+      </div>
+      <div class="metric">
+        <div class="label">运行异常</div>
+        <div class="value">${statusTag(r.anomalies===0?'tag-green':'tag-red', r.anomalies)}</div>
+        <div class="hint">异常计数</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-6">
+      <div class="card">
+        <div class="card-header"><span class="card-title">运行指标</span><span class="card-sub">近24小时</span></div>
+        <div class="card-body">
+          ${[['CPU', r.cpu+'%'], ['内存', r.mem+'%'], ['接口响应', r.resp]].map(([k,v]) => `
+            <div class="field">
+              <div class="k">${k}</div>
+              <div class="v flex items-center gap-3">
+                ${Number.isFinite(parseFloat(v)) ? `<div style="flex:1;height:6px;background:#eef0f5;border-radius:3px;overflow:hidden"><div style="height:100%;width:${parseFloat(v.replace('%',''))}%;background:linear-gradient(90deg,var(--primary-500),var(--primary-700));border-radius:3px"></div></div>` : ''}
+                <span class="font-medium">${v}</span>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card col-span-2">
+        <div class="card-header"><span class="card-title">部署实例</span><span class="card-sub">只读</span></div>
+        <table class="tbl">
+          <thead><tr><th>环境</th><th>实例</th><th>部署版本</th><th>部署状态</th><th>健康状态</th><th>最近检查</th></tr></thead>
+          <tbody>
+            ${Array.from({length: r.instances}).map((_,i) => `
+              <tr>
+                <td>${statusTag('tag-blue', '生产')}</td>
+                <td class="font-mono text-sm">${a.applicationCode.toLowerCase().replace('app-','')}-${String(i+1).padStart(2,'0')}</td>
+                <td>${a.currentVersionLabel}</td>
+                <td>${statusTag('tag-green','运行中')}</td>
+                <td>${statusTag(r.healthText==='健康'?'tag-green':'tag-red', r.healthText)}</td>
+                <td>${r.recentCheck}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* ============ 变更记录 ============ */
+function renderChanges() {
+  $('#pageContainer').innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>变更记录</h1>
+        <div class="sub">统一查看 ${app().applicationName} 的信息修改、状态变化、版本采用等业务操作</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">业务变更记录</span><span class="card-sub">由各业务操作自动生成</span></div>
+      <table class="tbl">
+        <thead><tr><th>时间</th><th>业务对象</th><th>业务操作</th><th>变更前</th><th>变更后</th><th>操作人</th><th>原因</th></tr></thead>
+        <tbody>
+          ${state.allChanges.map(c => `
+            <tr>
+              <td>${c.time}</td>
+              <td>${statusTag('tag-gray', c.obj)}</td>
+              <td>${c.op}</td>
+              <td class="text-gray-500">${c.before}</td>
+              <td>${c.after}</td>
+              <td>${c.operatorId}</td>
+              <td>${c.reason}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ============ 编辑应用信息 Modal ============ */
+function openEdit() {
+  const a = app();
+  $('#editBody').innerHTML = `
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="form-label">应用标识（只读）</label><input class="form-input" readonly value="${a.applicationId}"></div>
+      <div><label class="form-label">应用编码</label><input class="form-input" id="f-code" value="${a.applicationCode}"></div>
+      <div class="col-span-2"><label class="form-label">应用名称</label><input class="form-input" id="f-name" value="${a.applicationName}"></div>
+      <div><label class="form-label">应用类型</label>
+        <select class="form-input" id="f-type">
+          ${['业务应用','平台应用','服务应用'].map(t=>`<option ${t===a.applicationType?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div><label class="form-label">所属组织</label><input class="form-input" id="f-org" value="${a.organizationId}"></div>
+      <div><label class="form-label">应用负责人</label><input class="form-input" id="f-owner" value="${a.ownerId}"></div>
+      <div><label class="form-label">当前采用版本（只读）</label><input class="form-input" readonly value="${a.currentVersionLabel} / ${a.currentDeliveryVersionId}"></div>
+      <div class="col-span-2"><label class="form-label">应用描述</label><textarea class="form-input" id="f-desc" rows="3">${a.description}</textarea></div>
+    </div>`;
+  openModal('editModal');
+}
+function saveEdit() {
+  const a = app();
+  a.applicationCode = $('#f-code').value;
+  a.applicationName = $('#f-name').value;
+  a.applicationType = $('#f-type').value;
+  a.organizationId = $('#f-org').value;
+  a.ownerId = $('#f-owner').value;
+  a.description = $('#f-desc').value;
+  a.updatedAt = fmtTime();
+  state.allChanges.unshift({ time: fmtTime(), obj: '应用信息', op: '修改应用信息', before: '—', after: a.applicationName, operatorId: '张三', reason: '编辑保存' });
+  closeModal('editModal');
+  showToast('应用信息已保存');
+  renderAll();
+}
+
+/* ============ 版本采用 Modal ============ */
+function openAdopt(targetId) {
+  const a = app();
+  const cur = state.candidates.find(c => c.deliveryVersionId === a.currentDeliveryVersionId);
+  const opts = state.candidates.filter(c => c.deliveryVersionId !== a.currentDeliveryVersionId);
+  $('#adoptBody').innerHTML = `
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div><label class="form-label">原采用交付版本（只读）</label><input class="form-input" readonly value="${a.currentVersionLabel} / ${a.currentDeliveryVersionId}"></div>
+      <div><label class="form-label">新采用交付版本</label>
+        <select class="form-input" id="f-newVersion">
+          ${opts.map(c => `<option value="${c.deliveryVersionId}" ${c.deliveryVersionId===targetId?'selected':''} ${c.adoptable?'':'disabled'}>${c.versionLabel} / ${c.deliveryVersionId}${c.adoptable?'':' (不可采用)'}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label">采用或切换原因</label>
+      <textarea class="form-input" id="f-reason" rows="3" placeholder="例如：生产问题修复版本"></textarea>
+    </div>
+    <div class="pt-4 border-t border-gray-100">
+      <div class="font-medium text-sm mb-2">采用前业务校验</div>
+      ${[
+        cur.deliverStatus==='已发布' ? {ok:true,t:'交付版本状态为"已发布"，允许作为采用目标'} : {ok:false,t:'交付版本尚未发布，不允许采用'},
+        {ok:true,t:'对应应用快照内容完整'},
+        cur.checkResult==='通过' ? {ok:true,t:'交付校验已通过，未发现阻断问题'} : {ok:false,t:'交付校验未完成，存在阻断问题'},
+        a.applicationStatus==='已启用' ? {ok:true,t:'当前应用治理状态允许版本切换'} : {ok:false,t:'应用已停用，不允许版本切换'}
+      ].map(c => `<div class="check-item ${c.ok?'ok':'warn'}"><span class="icon">${c.ok?'✓':'!'}</span><span>${c.t}</span></div>`).join('')}
+    </div>`;
+  openModal('adoptModal');
+}
+function confirmAdopt() {
+  const newVersionId = $('#f-newVersion').value;
+  const reason = $('#f-reason').value.trim();
+  const target = state.candidates.find(c => c.deliveryVersionId === newVersionId);
+  if (!target || !reason) { showToast('请填写完整'); return; }
+
+  const a = app();
+  const prevLabel = a.currentVersionLabel; const prevId = a.currentDeliveryVersionId;
+  const now = fmtTime();
+
+  a.currentDeliveryVersionId = target.deliveryVersionId;
+  a.currentVersionLabel = target.versionLabel;
+  a.snapshotId = target.snapshotId;
+  a.adoptedAt = now; a.adoptedBy = '张三'; a.updatedAt = now;
+
+  state.adoptRecords.unshift({
+    recordId: 'VAR-' + String(state.adoptRecords.length+1).padStart(4,'0'),
+    previousDeliveryVersionId: prevId, previousVersionLabel: prevLabel,
+    currentDeliveryVersionId: target.deliveryVersionId, currentVersionLabel: target.versionLabel,
+    action: '版本切换', operatorId: '张三', operatedAt: now, reason
+  });
+  state.allChanges.unshift({ time: now, obj: '应用版本', op: '版本切换', before: prevLabel, after: target.versionLabel, operatorId: '张三', reason });
+
+  // 新采用版本加入候选（作为当前采用）
+  state.candidates = state.candidates.map(c => ({ ...c, adoptable: c.deliveryVersionId !== target.deliveryVersionId }));
+
+  closeModal('adoptModal');
+  showToast('已采用交付版本 ' + target.versionLabel);
+  renderAll();
+}
+
+/* ============ 总渲染入口 ============ */
+function renderAll() {
+  renderOverview(); // 默认先把 DOM 填上，防止页面空白
+  const map = { overview: renderOverview, info: renderInfo, adopt: renderAdopt, runtime: renderRuntime, changes: renderChanges };
+  (map[state.page] || renderOverview)();
+}
+
+/* ============ 绑定 ============ */
+renderAppList();
+renderAll();
+$$('.sidebar-item').forEach(el => el.addEventListener('click', () => showPage(el.dataset.page)));
+document.querySelectorAll('.modal-mask').forEach(m => m.addEventListener('click', e => { if (e.target===m) m.classList.remove('show'); }));
+</script>
+</body>
+</html>
