@@ -1400,27 +1400,74 @@ function strategyModal({readonly, mode, id}) {
 }
 
 /* ================= STRATEGY CONTROL DETAIL ================= */
+const CTRL_CATS = ['冷水机组', '冷冻泵', '冷却泵', '冷却塔'];
+
 function strategyControlDetailModal(id) {
+  const rows = [
+    ['冷水机组','C001',1,'—'], ['冷水机组','C002',1,'—'], ['冷水机组','C003',0,'—'],
+    ['冷冻泵','PCH01',1,42], ['冷冻泵','PCH02',1,41],
+    ['冷却泵','PCO01',1,44], ['冷却泵','PCO02',1,45],
+    ['冷却塔','T001',1,42], ['冷却塔','T002',1,41],
+  ];
   return {
     title: `策略控制明细 - ${id}`,
     size:'modal-xl',
     body:`
-      <div class="section-note">该策略将自动下发到以下设备（模拟示例，逐台列按实际台数展开）</div>
-      <div class="table-scroll">
-      <table class="editable-table">
-        <thead><tr><th>设备类别</th><th>设备ID</th><th>启停状态</th><th>频率设定 (Hz)</th><th>命令下发状态</th></tr></thead>
-        <tbody>
-          ${[['冷水机组','C001',1,'—','已下发（自动）'],['冷水机组','C002',1,'—','已下发（自动）'],['冷水机组','C003',0,'—','未启用'],
-             ['冷冻泵','PCH01',1,42,'已下发'],['冷冻泵','PCH02',1,41,'已下发'],
-             ['冷却泵','PCO01',1,44,'已下发'],['冷却泵','PCO02',1,45,'已下发'],
-             ['冷却塔','T001',1,42,'已下发'],['冷却塔','T002',1,41,'已下发']].map(r => `
-            <tr>${r.map((v,i) => i===2?`<td><span class="status-tag ${v?'status-on':'status-off'}">${v?'运行':'停止'}</span></td>`:`<td>${v}</td>`).join('')}</tr>
-          `).join('')}
-        </tbody>
-      </table>
+      <div class="sub-table-header">
+        <div class="sub-table-title">逐台设备控制参数<span class="sub-count">共 ${rows.length} 台设备</span></div>
+        <button class="btn btn-default btn-sm" onclick="addCtrlRow(this)">＋ 增加设备</button>
       </div>
-    `
+      <div class="table-scroll">
+        <table class="editable-table">
+          <thead><tr><th>设备类别</th><th>设备ID</th><th>启停状态</th><th>频率设定 (Hz)</th></tr></thead>
+          <tbody>${rows.map(r => ctrlRow(r)).join('')}</tbody>
+        </table>
+      </div>
+      <div class="section-note" style="margin-top:12px">逐台控制参数按项目设备台账展开；冷水机组无频率设定，保留「—」。</div>
+    `,
+    footer: `<button class="btn btn-default" onclick="closeModal()">取消</button>
+             <button class="btn btn-primary" onclick="saveCtrlRows(this.closest('.modal-overlay'))">保存</button>`
   };
+}
+
+function ctrlRow(r) {
+  const [cat, dev, on, freq] = r;
+  return `<tr>
+    <td><select>${CTRL_CATS.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select></td>
+    <td><input value="${dev}" placeholder="请输入设备ID" /></td>
+    <td><select><option ${on ? 'selected' : ''}>运行</option><option ${on ? '' : 'selected'}>停止</option></select></td>
+    <td><input value="${freq}" placeholder="—" /></td>
+  </tr>`;
+}
+
+function addCtrlRow(btn) {
+  const body = btn.closest('.modal-body');
+  const tbody = body.querySelector('.editable-table tbody');
+  tbody.insertAdjacentHTML('beforeend', ctrlRow(['冷水机组', '', 1, '—']));
+  const row = tbody.lastElementChild;
+  refreshCtrlCount(body);
+  row.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  const input = row.querySelector('td input');
+  if (input) input.focus();
+}
+
+function refreshCtrlCount(body) {
+  const tbody = body.querySelector('.editable-table tbody');
+  const badge = body.querySelector('.sub-count');
+  if (tbody && badge) badge.textContent = `共 ${tbody.querySelectorAll('tr').length} 台设备`;
+}
+
+function saveCtrlRows(overlay) {
+  const rows = Array.from(overlay.querySelectorAll('.editable-table tbody tr'));
+  const errs = [];
+  if (!rows.length) errs.push('至少需要保留一台设备');
+  rows.forEach((tr, i) => {
+    const dev = tr.querySelector('td input');
+    if (!dev || !dev.value.trim()) errs.push(`第 ${i + 1} 行设备ID不能为空`);
+  });
+  if (errs.length) { showErrors(overlay, errs); return; }
+  closeModal();
+  toast('策略控制明细已保存','success');
 }
 
 /* ================= 生成算法模型并关联 ================= */
