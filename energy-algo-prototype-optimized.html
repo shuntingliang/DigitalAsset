@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智慧能源管理 - 单独算法管理（非集成）</title>
+<style>
+:root{--bg:#f5f7fa;--panel:#fff;--border:#e2e8f0;--text:#1e293b;--muted:#64748b;--primary:#2563eb;--success:#16a34a;--danger:#dc2626;--warn:#d97706}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:230px;background:#0f172a;color:#cbd5e1;padding:18px 12px;flex-shrink:0}
+.brand{font-size:15px;font-weight:600;color:#fff;padding:0 8px 4px}
+.brand-sub{font-size:12px;color:#7c8aa0;padding:0 8px 16px;border-bottom:1px solid #1e293b;margin-bottom:12px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:13px;margin-bottom:4px}
+.nav-item:hover{background:#1e293b}
+.nav-item.active{background:var(--primary);color:#fff}
+.nav-level{font-size:11px;opacity:.7;margin-left:auto}
+.main{flex:1;padding:22px 26px;min-width:0}
+.page-title{font-size:18px;font-weight:600}
+.page-desc{margin-top:5px;color:var(--muted);font-size:12px;line-height:1.6;max-width:900px}
+.page-header{margin-bottom:16px}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.toolbar input[type=text],.toolbar select{padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;min-width:210px;background:#fff}
+.spacer{margin-left:auto}
+.btn{padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#cbd5e1}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-success{background:var(--success);border-color:var(--success);color:#fff}
+.btn-danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-link{background:none;border:none;color:var(--primary);cursor:pointer;font-size:12px;padding:2px 4px}
+.btn-link.danger{color:var(--danger)}
+.btn-link:hover{text-decoration:underline}
+.table-wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f8fafc;text-align:left;font-weight:600;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;font-size:12px}
+td{padding:10px 12px;border-bottom:1px solid #f1f5f9}
+tbody tr:hover{background:#fafbfd}
+.row-actions{white-space:nowrap}
+.text-muted{color:var(--muted)}
+.link-code{color:var(--primary);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.status-tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;line-height:18px}
+.status-on{background:#f0fdf4;color:var(--success);border:1px solid #bbf7d0}
+.status-draft{background:#f1f5f9;color:var(--muted);border:1px solid #e2e8f0}
+.status-running{background:#fffbeb;color:var(--warn);border:1px solid #fde68a}
+.status-fail{background:#fef2f2;color:var(--danger);border:1px solid #fecaca}
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:60}
+.modal{background:#fff;border-radius:10px;width:100%;max-width:620px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(15,23,42,.18)}
+.modal-lg{max-width:860px}.modal-xl{max-width:1100px}
+.modal-header{padding:15px 20px;border-bottom:1px solid var(--border);font-weight:600;font-size:15px}
+.modal-body{padding:18px 20px;overflow:auto}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group.full{grid-column:1/-1}
+.form-label{font-size:12px;color:var(--muted)}
+.form-group input,.form-group select,.form-group textarea{padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;background:#fff}
+.form-group input:read-only,.form-group select:disabled{background:#f8fafc;color:var(--muted)}
+.req{color:var(--danger);margin-left:2px}
+.flow-hint{background:#eff6ff;border:1px solid #dbeafe;color:#1e40af;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;margin-bottom:14px}
+.note{font-size:12px;color:var(--muted);line-height:1.7}
+.section-title{font-size:13px;font-weight:600;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+.badge{background:#f1f5f9;color:var(--muted);font-size:12px;padding:1px 8px;border-radius:10px;font-weight:400}
+.inline-count{width:74px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px}
+.err-box{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.err-box ul{margin:6px 0 0;padding-left:18px;color:var(--danger);font-size:12px;line-height:1.8}
+.err-title{color:var(--danger);font-weight:600;font-size:13px}
+.sub-table{border:1px solid var(--border);border-radius:8px;overflow:auto}
+.sub-table table{font-size:12px}
+.sub-table th,.sub-table td{padding:7px 10px}
+.sub-table input,.sub-table select{width:100%;padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:12px;font-family:inherit}
+.toast-stack{position:fixed;top:20px;right:20px;z-index:90;display:flex;flex-direction:column;gap:8px}
+.toast{background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 8px 20px rgba(15,23,42,.2)}
+.toast.success{background:#15803d}.toast.danger{background:#b91c1c}.toast.info{background:#1d4ed8}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">智慧能源管理</div>
+    <div class="brand-sub">单独算法管理（非集成）</div>
+    <nav id="nav"></nav>
+  </aside>
+  <main class="main" id="page"></main>
+</div>
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+/* ================= 数据 ================= */
+const MENU=[
+ {key:'project',level:'第一层',name:'项目信息',icon:'📁'},
+ {key:'history',level:'第二层',name:'历史运行',icon:'📊'},
+ {key:'algo',level:'第三层',name:'算法参数配置',icon:'⚙️'},
+ {key:'model',level:'第四层',name:'算法模型',icon:'🧩'},
+ {key:'strategy',level:'第五层',name:'策略管理',icon:'🧠'}];
+
+const PROJECTS=[
+ {id:'P001',name:'A栋办公楼',type:'办公',area:32000,city:'上海',updater:'张策',updateTime:'2025-11-20 10:00',
+  systems:[{id:'SYS01',name:'冷源系统1',kind:'离心式冷水机组',deviceCount:3},{id:'SYS02',name:'冷源系统2',kind:'螺杆式冷水机组',deviceCount:2}],
+  devices:[
+   {id:'C001',name:'1#冷水机组',systemId:'SYS01',model:'CVHE-500',cool:1758,power:312},
+   {id:'C002',name:'2#冷水机组',systemId:'SYS01',model:'CVHE-500',cool:1758,power:312},
+   {id:'C003',name:'3#冷水机组',systemId:'SYS01',model:'CVHE-400',cool:1400,power:250},
+   {id:'C004',name:'4#冷水机组',systemId:'SYS02',model:'RTHD-300',cool:1055,power:190},
+   {id:'C005',name:'5#冷水机组',systemId:'SYS02',model:'RTHD-300',cool:1055,power:190}]},
+ {id:'P002',name:'B栋商业综合体',type:'商业',area:56000,city:'上海',updater:'李明',updateTime:'2025-11-15 11:00',
+  systems:[{id:'SYS01',name:'冷源系统1',kind:'离心式冷水机组',deviceCount:2}],
+  devices:[
+   {id:'C001',name:'1#冷水机组',systemId:'SYS01',model:'CVHE-600',cool:2100,power:370},
+   {id:'C002',name:'2#冷水机组',systemId:'SYS01',model:'CVHE-600',cool:2100,power:370}]},
+ {id:'P003',name:'C栋数据中心',type:'数据中心',area:18000,city:'苏州',updater:'王工',updateTime:'2025-11-08 09:20',
+  systems:[{id:'SYS01',name:'冷源系统1',kind:'磁悬浮冷水机组',deviceCount:2}],
+  devices:[
+   {id:'C001',name:'1#磁悬浮机组',systemId:'SYS01',model:'TT-400',cool:1400,power:220},
+   {id:'C002',name:'2#磁悬浮机组',systemId:'SYS01',model:'TT-400',cool:1400,power:220}]}];
+
+const HISTORY=[
+ {id:'H001',project:'P001',time:'2025-11-26 14:00',load:1250,totalPower:480,cop:2.60,
+  systems:[{name:'冷源系统1',supply:7.2,returnT:12.4,flow:185,power:290,deviceCount:3},
+           {name:'冷源系统2',supply:7.4,returnT:12.1,flow:120,power:190,deviceCount:2}],
+  devices:[{id:'C001',system:'冷源系统1',status:'运行',freq:'—',power:100},
+           {id:'C002',system:'冷源系统1',status:'运行',freq:'—',power:95},
+           {id:'C003',system:'冷源系统1',status:'运行',freq:'—',power:95},
+           {id:'C004',system:'冷源系统2',status:'运行',freq:'—',power:95},
+           {id:'C005',system:'冷源系统2',status:'运行',freq:'—',power:95}]},
+ {id:'H002',project:'P002',time:'2025-11-25 15:00',load:1980,totalPower:720,cop:2.75,
+  systems:[{name:'冷源系统1',supply:7.0,returnT:12.6,flow:260,power:720,deviceCount:2}],
+  devices:[{id:'C001',system:'冷源系统1',status:'运行',freq:'—',power:360},
+           {id:'C002',system:'冷源系统1',status:'运行',freq:'—',power:360}]}];
+
+const ALGO_TYPES=['能耗代理+策略生成算法','实时优化算法','负荷预测算法'];
+const PARAM_DEFS={
+ '能耗代理+策略生成算法':[['nEstimators','基学习器数量'],['rmseThreshold','RMSE 达标阈值'],['populationSize','粒子群规模']],
+ '实时优化算法':[['k1Target','KNN 第一层目标策略数'],['maxStepPct','单次变化幅度上限'],['runInterval','定时优化执行间隔(分钟)']],
+ '负荷预测算法':[['primaryModel','主选模型'],['horizon','预测时域(小时)'],['historyDays','历史训练数据天数']]};
+
+const ALGO_CONFIGS=[
+ {id:'A001',name:'能耗代理与策略寻优参数',type:'能耗代理+策略生成算法',project:'P001',remark:'用于历史工况策略生成与实时寻优',
+  creator:'张策',createTime:'2025-10-01 10:00',updater:'张策',updateTime:'2025-11-10 14:00',params:{nEstimators:'300',rmseThreshold:'0.05',populationSize:'60'}},
+ {id:'A002',name:'实时优化运行参数',type:'实时优化算法',project:'P001',remark:'在线参数化算法，不产生离线模型文件',
+  creator:'张策',createTime:'2025-10-02 11:00',updater:'李明',updateTime:'2025-11-12 09:30',params:{k1Target:'5',maxStepPct:'0.10',runInterval:'15'}},
+ {id:'A003',name:'短期负荷预测参数',type:'负荷预测算法',project:'P001',remark:'预测未来24小时冷负荷',
+  creator:'李明',createTime:'2025-10-05 09:00',updater:'李明',updateTime:'2025-11-15 16:00',params:{primaryModel:'LightGBM',horizon:'24',historyDays:'90'}}];
+
+const MODELS=[
+ {id:'M001',name:'A栋能耗代理模型',version:'v1.0.0',fileId:'MF-20251110-001',configId:'A001',type:'能耗代理+策略生成算法',
+  project:'P001',trainTime:'2025-11-10 14:00',trainRange:'2025-09-01 ~ 2025-11-09',status:'已启用',remark:'RMSE 4.2 kW，验收通过'},
+ {id:'M002',name:'A栋短期负荷预测模型',version:'v2.1.0',fileId:'MF-20251115-003',configId:'A003',type:'负荷预测算法',
+  project:'P001',trainTime:'2025-11-15 16:00',trainRange:'2025-08-17 ~ 2025-11-14',status:'已启用',remark:'wMAPE 6.8%'},
+ {id:'M003',name:'A栋能耗代理模型',version:'v0.9.0',fileId:'MF-20251020-002',configId:'A001',type:'能耗代理+策略生成算法',
+  project:'P001',trainTime:'2025-10-20 11:30',trainRange:'2025-08-01 ~ 2025-10-19',status:'已停用',remark:'已被 v1.0.0 替代'}];
+
+const STRATEGIES=[
+ {id:'S001',name:'A栋夏季高负荷最优策略',strategyType:'最优策略',source:'算法生成',project:'P001',modelId:'M001',forecastModelId:'M002',
+  forecast:true,executed:true,requestId:'R20251120001',genStatus:'已生成',genRange:'2025-07-01 ~ 2025-09-30',matchLevel:'-',distance:'-',matchStatus:'-',
+  creator:'系统',updater:'张策',updateTime:'2025-11-20 10:00',remark:'覆盖夏季高负荷工况',
+  extend:{season:'夏季',validity:'冷负荷 900~1600 kW'},
+  controls:[{cat:'冷水机组',device:'C001 / C002',on:'运行',freq:'—'},
+            {cat:'冷冻泵',device:'PCH01 / PCH02',on:'运行',freq:'42 / 41'},
+            {cat:'冷却泵',device:'PCO01 / PCO02',on:'运行',freq:'44 / 45'}]},
+ {id:'S002',name:'过渡季专家调节策略',strategyType:'专家策略',source:'手动维护',project:'P001',modelId:'-',forecastModelId:'-',
+  forecast:false,executed:false,requestId:'-',genStatus:'已生成',genRange:'-',matchLevel:'-',distance:'-',matchStatus:'-',
+  creator:'张策',updater:'张策',updateTime:'2025-11-18 15:00',remark:'由运维专家录入控制明细',
+  extend:{season:'过渡季',validity:'室外温度 15~22 ℃'},
+  controls:[{cat:'冷水机组',device:'C001',on:'运行',freq:'—'},{cat:'冷冻泵',device:'PCH01',on:'运行',freq:'40'}]},
+ {id:'S003',name:'B栋冬季低负荷专家策略',strategyType:'专家策略',source:'文件导入',project:'P002',modelId:'-',forecastModelId:'-',
+  forecast:false,executed:false,requestId:'-',genStatus:'已生成',genRange:'-',matchLevel:'-',distance:'-',matchStatus:'-',
+  creator:'李明',updater:'李明',updateTime:'2025-11-15 11:00',remark:'低负荷运行经验策略',
+  extend:{season:'冬季',validity:'冷负荷 < 600 kW'},
+  controls:[{cat:'冷水机组',device:'C001',on:'运行',freq:'—'}]},
+ {id:'S004',name:'A栋11月26日实时最优策略',strategyType:'最优策略',source:'实时优化',project:'P001',modelId:'M001',forecastModelId:'M002',
+  forecast:true,executed:false,requestId:'R20251126001',genStatus:'已生成',genRange:'2025-11-26 14:00:00',matchLevel:'第一层',distance:'0.080',matchStatus:'命中',
+  creator:'实时优化',updater:'实时优化',updateTime:'2025-11-26 14:00:00',remark:'实时工况快照匹配生成',
+  extend:{season:'冬季',validity:'实时工况'},controls:[],
+  realtimeSnapshot:{qLoad:'1250',supply:'7.2',gTotal:'185',gUser:'150',deltaP:'145',env:'26.5',power:'480',timestamp:'2025-11-26 14:00:00'}}];
+
+const CTRL_CATS=['冷水机组','冷冻泵','冷却泵','冷却塔'];
+const CUR={page:'project'};
+
+/* ================= 工具 ================= */
+function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');
+ return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;}
+function nextId(pre,list){const m=list.reduce((a,x)=>Math.max(a,Number(String(x.id||'').replace(pre,''))||0),0);
+ return pre+String(m+1).padStart(3,'0');}
+function toast(msg,type='info'){const el=document.createElement('div');el.className='toast '+type;el.textContent=msg;
+ document.getElementById('toastStack').appendChild(el);setTimeout(()=>el.remove(),2600);}
+function tag(t,c){return `<span class="status-tag ${c}">${t}</span>`;}
+function modelTag(s){return tag(s,{'已启用':'status-on','训练中':'status-running','训练失败':'status-fail'}[s]||'status-draft');}
+function genTag(s){return tag(s,{'已生成':'status-on','生成中':'status-running','生成失败':'status-fail'}[s]||'status-draft');}
+function pName(id){const p=PROJECTS.find(x=>x.id===id);return p?p.name:id;}
+
+function openModal(o){
+ const ov=document.createElement('div');ov.className='modal-overlay';
+ ov.innerHTML=`<div class="modal ${o.size||''}">
+   <div class="modal-header">${o.title}</div>
+   <div class="modal-body">${o.body}</div>
+   ${o.hideFooter?'':`<div class="modal-footer">${o.footer||'<button class="btn" onclick="closeModal()">关闭</button>'}</div>`}
+ </div>`;
+ ov.addEventListener('mousedown',e=>{if(e.target===ov)closeModal();});
+ document.body.appendChild(ov);
+ if(o.onOpen)o.onOpen(ov);
+ return ov;
+}
+function closeModal(){const l=document.querySelectorAll('.modal-overlay');if(l.length)l[l.length-1].remove();}
+function fv(root,n){const el=root.querySelector(`[data-field="${n}"]`);return el?String(el.value).trim():'';}
+function lockModal(ov){ov.querySelectorAll('input,select,textarea').forEach(el=>{el.tagName==='SELECT'?el.disabled=true:el.readOnly=true;});
+ ov.querySelectorAll('.modal-body button').forEach(el=>el.remove());}
+function showErrors(ov,errs){
+ const old=ov.querySelector('.err-box.dynamic');if(old)old.remove();
+ const box=document.createElement('div');box.className='err-box dynamic';
+ box.innerHTML=`<div class="err-title">校验未通过（${errs.length} 项）</div><ul>${errs.map(e=>`<li>${e}</li>`).join('')}</ul>`;
+ const body=ov.querySelector('.modal-body');body.insertBefore(box,body.firstChild);body.scrollTop=0;
+}
+function readRows(id,attr){return Array.from(document.querySelectorAll(`#${id} tr`)).map(tr=>{
+ const o={};tr.querySelectorAll(`[data-${attr}]`).forEach(el=>{o[el.dataset[attr]]=el.value.trim();});return o;});}
+function filterTable(inputId,tableId){
+ const kw=(document.getElementById(inputId).value||'').toLowerCase();
+ document.querySelectorAll(`#${tableId} tbody tr`).forEach(tr=>{tr.style.display=tr.innerText.toLowerCase().includes(kw)?'':'none';});
+}
+
+/* ================= 导航 ================= */
+function render(key){
+ CUR.page=key;
+ document.getElementById('nav').innerHTML=MENU.map(m=>`<div class="nav-item ${m.key===key?'active':''}" data-nav="${m.key}">
+   <span>${m.icon}</span><span>${m.name}</span><span class="nav-level">${m.level}</span></div>`).join('');
+ const map={project:renderProject,history:renderHistory,algo:renderAlgo,model:renderModel,strategy:renderStrategy};
+ document.getElementById('page').innerHTML=map[key]();
+}
+
+/* ================= 1 项目 ================= */
+function renderProject(){
+ return `<div class="page-header"><div class="page-title">项目信息（第一层）</div>
+  <div class="page-desc">聚合根保存项目、建筑与环境信息；空调系统信息、设备铭牌信息作为子实体统一维护，保存时校验「各系统设备数量 = 该系统的设备铭牌数量」。</div></div>
+ <div class="toolbar">
+   <input type="text" id="projectSearch" placeholder="检索项目ID / 名称 / 城市" oninput="filterTable('projectSearch','projectTable')">
+   <button class="btn btn-primary btn-sm" onclick="openProject()">新建项目</button>
+ </div>
+ <div class="table-wrap"><table id="projectTable"><thead><tr>
+   <th>项目ID</th><th>项目名称</th><th>建筑类型</th><th>建筑面积(㎡)</th><th>城市</th><th>空调系统数</th><th>设备铭牌数</th><th>更新人</th><th>更新时间</th><th>操作</th>
+ </tr></thead><tbody>${PROJECTS.map(p=>`<tr>
+   <td class="link-code">${p.id}</td><td>${p.name}</td><td>${p.type}</td><td>${p.area.toLocaleString()}</td><td>${p.city}</td>
+   <td>${p.systems.length}</td><td>${p.devices.length}</td><td>${p.updater}</td><td class="text-muted">${p.updateTime}</td>
+   <td class="row-actions">
+     <button class="btn-link" data-act="project-view" data-id="${p.id}">查看</button>
+     <button class="btn-link" data-act="project-edit" data-id="${p.id}">编辑</button>
+     <button class="btn-link danger" data-act="project-del" data-id="${p.id}">删除</button>
+   </td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function openProject(id,mode='edit'){
+ const p=PROJECTS.find(x=>x.id===id);
+ const edit=!!p&&mode==='edit', view=!!p&&mode==='view';
+ const d=p||{id:nextId('P',PROJECTS),name:'',type:'办公',area:'',city:'',systems:[],devices:[]};
+ const ov=openModal({
+  title:view?`项目详情 - ${p.id}`:edit?`编辑项目 - ${p.id}`:'新建项目',size:'modal-xl',
+  body:`<div class="flow-hint">流程：填写项目与建筑环境信息 → 维护空调系统与设备铭牌 → 保存校验（数量一致 + 必填）→ 项目聚合入库。</div>
+   <div class="form-grid">
+     <div class="form-group"><label class="form-label">项目ID</label><input data-field="pid" value="${d.id}" readonly></div>
+     <div class="form-group"><label class="form-label">项目名称<span class="req">*</span></label><input data-field="pname" value="${d.name}"></div>
+     <div class="form-group"><label class="form-label">建筑类型</label><select data-field="ptype">${['办公','商业','数据中心','酒店','医院'].map(t=>`<option ${t===d.type?'selected':''}>${t}</option>`).join('')}</select></div>
+     <div class="form-group"><label class="form-label">建筑面积(㎡)<span class="req">*</span></label><input data-field="parea" value="${d.area}"></div>
+     <div class="form-group"><label class="form-label">所在城市<span class="req">*</span></label><input data-field="pcity" value="${d.city}"></div>
+     <div class="form-group"><label class="form-label">建筑说明</label><input value="地上12层，地下2层"></div>
+   </div>
+   <div class="section-title">空调系统信息 <span class="badge" id="sysCount">${d.systems.length} 个系统</span>
+     <button class="btn btn-sm" onclick="addSys()">+ 增加系统</button></div>
+   <div class="sub-table"><table><thead><tr><th>系统ID</th><th>系统名称</th><th>系统类型</th><th>设备数量</th><th style="width:64px">操作</th></tr></thead>
+     <tbody id="sysBody">${d.systems.map(s=>sysRow(s)).join('')}</tbody></table></div>
+   <div class="section-title">设备铭牌信息 <span class="badge" id="devCount">${d.devices.length} 台设备</span>
+     <button class="btn btn-sm" onclick="addDev()">+ 增加设备</button></div>
+   <div class="sub-table"><table><thead><tr><th>设备ID</th><th>设备名称</th><th>所属系统</th><th>型号</th><th>铭牌制冷量(kW)</th><th>铭牌功率(kW)</th><th style="width:64px">操作</th></tr></thead>
+     <tbody id="devBody">${d.devices.map(x=>devRow(x)).join('')}</tbody></table></div>
+   <div class="note" style="margin-top:10px">业务规则：设备所属系统必须存在于空调系统列表；每个系统的「设备数量」必须等于铭牌明细中该系统的设备条数。</div>`,
+  footer:`<button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveProject(this.closest('.modal-overlay'),'${edit?p.id:''}')">保存</button>`
+ });
+ if(view){lockModal(ov);ov.querySelector('.modal-footer').innerHTML='<button class="btn" onclick="closeModal()">关闭</button>';}
+}
+function sysRow(s={}){
+ return `<tr><td><input data-sys="id" value="${s.id||''}"></td>
+  <td><input data-sys="name" value="${s.name||''}"></td>
+  <td><input data-sys="kind" value="${s.kind||''}"></td>
+  <td><input data-sys="deviceCount" class="inline-count" type="number" min="0" value="${s.deviceCount??0}"></td>
+  <td><button class="btn-link danger" onclick="rmRow(this,'sys')">删除</button></td></tr>`;}
+function devRow(x={}){
+ const opts=Array.from(document.querySelectorAll('#sysBody [data-sys="id"]')).map(i=>i.value).filter(Boolean);
+ return `<tr><td><input data-dev="id" value="${x.id||''}"></td>
+  <td><input data-dev="name" value="${x.name||''}"></td>
+  <td><select data-dev="systemId">${opts.map(o=>`<option ${o===x.systemId?'selected':''}>${o}</option>`).join('')}</select></td>
+  <td><input data-dev="model" value="${x.model||''}"></td>
+  <td><input data-dev="cool" type="number" value="${x.cool??''}"></td>
+  <td><input data-dev="power" type="number" value="${x.power??''}"></td>
+  <td><button class="btn-link danger" onclick="rmRow(this,'dev')">删除</button></td></tr>`;}
+function addSys(){document.getElementById('sysBody').insertAdjacentHTML('beforeend',sysRow());syncCount();}
+function addDev(){document.getElementById('devBody').insertAdjacentHTML('beforeend',devRow());syncCount();}
+function rmRow(btn,kind){btn.closest('tr').remove();syncCount(kind);}
+function syncCount(kind){
+ const s=document.getElementById('sysCount'),d=document.getElementById('devCount');
+ if(s)s.textContent=`${document.querySelectorAll('#sysBody tr').length} 个系统`;
+ if(d)d.textContent=`${document.querySelectorAll('#devBody tr').length} 台设备`;
+ if(kind==='sys'){
+  const opts=Array.from(document.querySelectorAll('#sysBody [data-sys="id"]')).map(i=>i.value).filter(Boolean);
+  document.querySelectorAll('#devBody [data-dev="systemId"]').forEach(sel=>{
+   const cur=sel.value;sel.innerHTML=opts.map(o=>`<option ${o===cur?'selected':''}>${o}</option>`).join('');});
+ }
+}
+function saveProject(ov,id){
+ const name=fv(ov,'pname'),area=fv(ov,'parea'),city=fv(ov,'pcity');
+ const systems=readRows('sysBody','sys'),devices=readRows('devBody','dev');
+ const errs=[];
+ if(!name)errs.push('项目名称不能为空');
+ if(!area||Number(area)<=0)errs.push('建筑面积必须为大于 0 的数值');
+ if(!city)errs.push('所在城市不能为空');
+ if(systems.some(s=>!s.id||!s.name))errs.push('系统ID、系统名称不能为空');
+ if(new Set(systems.map(s=>s.id)).size!==systems.length)errs.push('空调系统ID不能重复');
+ if(devices.some(d=>!d.id))errs.push('设备铭牌存在空设备ID');
+ if(new Set(devices.map(d=>d.id)).size!==devices.length)errs.push('设备ID不能重复');
+ systems.forEach(s=>{const actual=devices.filter(d=>d.systemId===s.id).length;
+  if(Number(s.deviceCount)!==actual)errs.push(`空调系统「${s.name||s.id}」设备数 ${s.deviceCount} 与铭牌明细数 ${actual} 不一致`);});
+ devices.forEach(d=>{if(!systems.some(s=>s.id===d.systemId))errs.push(`设备 ${d.id} 的所属系统不存在`);});
+ if(errs.length){showErrors(ov,errs);return;}
+ const rec={id:id||fv(ov,'pid'),name,type:fv(ov,'ptype'),area:Number(area),city,
+  systems:systems.map(s=>({...s,deviceCount:Number(s.deviceCount)})),
+  devices:devices.map(d=>({...d,cool:Number(d.cool)||0,power:Number(d.power)||0})),
+  updater:'张策',updateTime:nowStr()};
+ const i=PROJECTS.findIndex(p=>p.id===rec.id);
+ if(i>=0)PROJECTS[i]=rec;else PROJECTS.unshift(rec);
+ closeModal();render('project');toast(`项目 ${rec.id} 已保存，设备数量校验通过`,'success');
+}
+
+/* ================= 2 历史运行 ================= */
+function renderHistory(){
+ return `<div class="page-header"><div class="page-title">历史运行（第二层）</div>
+  <div class="page-desc">运行信息通过项目ID引用项目聚合；空调系统运行信息与设备运行信息作为子实体保存，入库前校验「各系统运行设备数 = 设备运行信息条数」。</div></div>
+ <div class="toolbar">
+   <input type="text" id="historySearch" placeholder="检索运行ID / 项目" oninput="filterTable('historySearch','historyTable')">
+   <button class="btn btn-primary btn-sm" onclick="openHistory()">新建运行记录</button>
+ </div>
+ <div class="table-wrap"><table id="historyTable"><thead><tr>
+   <th>运行ID</th><th>所属项目</th><th>运行时间</th><th>冷负荷(kW)</th><th>系统总功率(kW)</th><th>系统COP</th><th>设备运行明细</th><th>操作</th>
+ </tr></thead><tbody>${HISTORY.map(h=>`<tr>
+   <td class="link-code">${h.id}</td><td>${h.project} · ${pName(h.project)}</td><td class="text-muted">${h.time}</td>
+   <td>${h.load}</td><td>${h.totalPower}</td><td>${h.cop}</td><td>${h.devices.length} 条</td>
+   <td class="row-actions">
+     <button class="btn-link" data-act="history-view" data-id="${h.id}">查看</button>
+     <button class="btn-link" data-act="history-edit" data-id="${h.id}">编辑</button>
+     <button class="btn-link danger" data-act="history-del" data-id="${h.id}">删除</button>
+   </td></tr>`).join('')}</tbody></table></div>`;
+}
+function openHistory(id,mode='edit'){
+ const h=HISTORY.find(x=>x.id===id);
+ const edit=!!h&&mode==='edit',view=!!h&&mode==='view';
+ const d=h||{id:nextId('H',HISTORY),project:'P001',time:nowStr(),load:'',totalPower:'',cop:'',
+  systems:[{name:'冷源系统1',supply:'',returnT:'',flow:'',power:'',deviceCount:0}],devices:[]};
+ const ov=openModal({
+  title:view?`运行详情 - ${h.id}`:edit?`编辑运行记录 - ${h.id}`:'新建运行记录',size:'modal-xl',
+  body:`<div class="flow-hint">流程：选择所属项目 → 填写系统运行指标 → 维护设备运行明细 → 保存校验（数量一致 + 引用存在）→ 运行聚合入库。</div>
+   <div class="form-grid">
+     <div class="form-group"><label class="form-label">运行ID</label><input data-field="hid" value="${d.id}" readonly></div>
+     <div class="form-group"><label class="form-label">所属项目<span class="req">*</span></label><select data-field="hproject">${PROJECTS.map(p=>`<option value="${p.id}" ${p.id===d.project?'selected':''}>${p.id} · ${p.name}</option>`).join('')}</select></div>
+     <div class="form-group"><label class="form-label">运行时间<span class="req">*</span></label><input data-field="htime" value="${d.time}"></div>
+     <div class="form-group"><label class="form-label">当前冷负荷(kW)<span class="req">*</span></label><input data-field="hload" value="${d.load}"></div>
+     <div class="form-group"><label class="form-label">系统总功率(kW)<span class="req">*</span></label><input data-field="hpower" value="${d.totalPower}"></div>
+     <div class="form-group"><label class="form-label">系统COP</label><input data-field="hcop" value="${d.cop}"></div>
+   </div>
+   <div class="section-title">空调系统运行信息 <span class="badge" id="runSysCount">${d.systems.length} 个系统</span></div>
+   <div class="sub-table"><table><thead><tr><th>系统名称</th><th>供水温度(℃)</th><th>回水温度(℃)</th><th>流量(m³/h)</th><th>功率(kW)</th><th>运行设备数</th></tr></thead>
+     <tbody id="runSysBody">${d.systems.map(s=>runSysRow(s)).join('')}</tbody></table></div>
+   <div class="section-title">设备运行信息 <span class="badge" id="runDevCount">${d.devices.length} 条</span>
+     <button class="btn btn-sm" onclick="addRunDev()">+ 增加设备</button></div>
+   <div class="sub-table"><table><thead><tr><th>设备ID</th><th>所属系统</th><th>运行状态</th><th>频率(Hz)</th><th>功率(kW)</th><th style="width:64px">操作</th></tr></thead>
+     <tbody id="runDevBody">${d.devices.map(x=>runDevRow(x)).join('')}</tbody></table></div>
+   <div class="note" style="margin-top:10px">业务规则：系统运行信息中的「运行设备数」必须等于设备运行信息中该系统的记录条数；设备ID不得重复。</div>`,
+  footer:`<button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveHistory(this.closest('.modal-overlay'),'${edit?h.id:''}')">保存</button>`
+ });
+ if(view){lockModal(ov);ov.querySelector('.modal-footer').innerHTML='<button class="btn" onclick="closeModal()">关闭</button>';}
+}
+function runSysRow(s={}){
+ return `<tr><td><input data-rsys="name" value="${s.name||''}"></td>
+  <td><input data-rsys="supply" value="${s.supply??''}"></td>
+  <td><input data-rsys="returnT" value="${s.returnT??''}"></td>
+  <td><input data-rsys="flow" value="${s.flow??''}"></td>
+  <td><input data-rsys="power" value="${s.power??''}"></td>
+  <td><input data-rsys="deviceCount" class="inline-count" type="number" min="0" value="${s.deviceCount??0}"></td></tr>`;}
+function runDevRow(x={}){
+ const systems=Array.from(document.querySelectorAll('#runSysBody [data-rsys="name"]')).map(i=>i.value).filter(Boolean);
+ return `<tr><td><input data-rdev="id" value="${x.id||''}"></td>
+  <td><select data-rdev="system">${systems.map(s=>`<option ${s===x.system?'selected':''}>${s}</option>`).join('')}</select></td>
+  <td><select data-rdev="status">${['运行','停止'].map(s=>`<option ${s===x.status?'selected':''}>${s}</option>`).join('')}</select></td>
+  <td><input data-rdev="freq" value="${x.freq??''}"></td>
+  <td><input data-rdev="power" value="${x.power??''}"></td>
+  <td><button class="btn-link danger" onclick="rmRunDev(this)">删除</button></td></tr>`;}
+function addRunDev(){document.getElementById('runDevBody').insertAdjacentHTML('beforeend',runDevRow());
+ document.getElementById('runDevCount').textContent=`${document.querySelectorAll('#runDevBody tr').length} 条`;}
+function rmRunDev(btn){btn.closest('tr').remove();
+ document.getElementById('runDevCount').textContent=`${document.querySelectorAll('#runDevBody tr').length} 条`;}
+function saveHistory(ov,id){
+ const project=fv(ov,'hproject'),time=fv(ov,'htime'),load=fv(ov,'hload'),power=fv(ov,'hpower');
+ const systems=readRows('runSysBody','rsys'),devices=readRows('runDevBody','rdev');
+ const errs=[];
+ if(!PROJECTS.some(p=>p.id===project))errs.push('所属项目ID必须存在于项目聚合');
+ if(!time)errs.push('运行时间不能为空');
+ if(!load||Number(load)<0)errs.push('当前冷负荷必须为非负数');
+ if(!power||Number(power)<0)errs.push('系统总功率必须为非负数');
+ if(devices.some(d=>!d.id))errs.push('设备运行信息存在空设备ID');
+ if(new Set(devices.map(d=>d.id)).size!==devices.length)errs.push('设备运行信息中设备ID不能重复');
+ systems.forEach(s=>{const actual=devices.filter(d=>d.system===s.name).length;
+  if(Number(s.deviceCount)!==actual)errs.push(`系统「${s.name}」运行设备数 ${s.deviceCount} 与设备运行信息 ${actual} 条不一致`);});
+ if(errs.length){showErrors(ov,errs);return;}
+ const rec={id:id||fv(ov,'hid'),project,time,load:Number(load),totalPower:Number(power),
+  cop:Number(fv(ov,'hcop'))||0,systems:systems.map(s=>({...s,deviceCount:Number(s.deviceCount)})),devices};
+ const i=HISTORY.findIndex(h=>h.id===rec.id);
+ if(i>=0)HISTORY[i]=rec;else HISTORY.unshift(rec);
+ closeModal();render('history');toast(`运行记录 ${rec.id} 已保存，设备数量校验通过`,'success');
+}
+
+/* ================= 3 算法参数配置 ================= */
+function renderAlgo(){
+ return `<div class="page-header"><div class="page-title">算法参数配置（第三层）</div>
+  <div class="page-desc">聚合根保存配置名称、所属项目与算法类型；子实体仅为当前算法类型对应的参数（能耗代理 / 负荷预测 / 实时优化），保存时校验类型与参数匹配。</div></div>
+ <div class="toolbar">
+   <input type="text" id="algoSearch" placeholder="检索配置ID / 名称 / 算法类型" oninput="filterTable('algoSearch','algoTable')">
+   <button class="btn btn-primary btn-sm" onclick="pickAlgoType()">创建算法参数配置</button>
+ </div>
+ <div class="table-wrap"><table id="algoTable"><thead><tr>
+   <th>配置ID</th><th>配置名称</th><th>算法类型</th><th>所属项目</th><th>创建人</th><th>创建时间</th><th>更新人</th><th>更新时间</th><th>操作</th>
+ </tr></thead><tbody>${ALGO_CONFIGS.map(a=>`<tr>
+   <td class="link-code">${a.id}</td><td>${a.name}</td><td>${tag(a.type,'status-draft')}</td>
+   <td>${a.project} · ${pName(a.project)}</td><td>${a.creator}</td><td class="text-muted">${a.createTime}</td>
+   <td>${a.updater}</td><td class="text-muted">${a.updateTime}</td>
+   <td class="row-actions">
+     <button class="btn-link" data-act="algo-view" data-id="${a.id}">查看</button>
+     <button class="btn-link" data-act="algo-edit" data-id="${a.id}">编辑</button>
+     ${a.type==='实时优化算法'?'<span class="text-muted">无需离线模型</span>':`<button class="btn-link" data-act="model-train" data-id="${a.id}">训练模型</button>`}
+     <button class="btn-link danger" data-act="algo-del" data-id="${a.id}">删除</button>
+   </td></tr>`).join('')}</tbody></table></div>`;
+}
+function pickAlgoType(){
+ openModal({title:'创建算法参数配置',
+  body:`<div class="flow-hint">先选择算法类型，系统只渲染该类型对应的参数子实体。</div>
+   <div class="form-group"><label class="form-label">算法类型<span class="req">*</span></label>
+   <select data-field="pickType">${ALGO_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></div>`,
+  footer:`<button class="btn" onclick="closeModal()">取消</button>
+   <button class="btn btn-primary" onclick="goAlgoCreate()">下一步</button>`});
+}
+function goAlgoCreate(){
+ const t=fv(document.querySelector('.modal-overlay'),'pickType');closeModal();openAlgo(null,{type:t});
+}
+function openAlgo(id,opt={}){
+ const cfg=ALGO_CONFIGS.find(a=>a.id===id);
+ const readonly=!!opt.readonly;
+ const type=cfg?cfg.type:opt.type;
+ const defs=PARAM_DEFS[type]||[],params=cfg?cfg.params:{};
+ openModal({title:`${readonly?'查看':cfg?'编辑':'创建'}算法参数配置 - ${type}`,size:'modal-lg',
+  body:`<div class="flow-hint">流程：保存算法参数通用信息（含算法类型）→ 维护该类型对应的参数 → 校验必填与类型匹配 → 参数配置聚合入库。其他算法类型的参数不参与本次保存。</div>
+   <div class="form-grid">
+     <div class="form-group"><label class="form-label">配置ID</label><input data-field="aid" value="${cfg?cfg.id:nextId('A',ALGO_CONFIGS)}" readonly></div>
+     <div class="form-group"><label class="form-label">算法类型</label><input value="${type}" readonly></div>
+     <div class="form-group"><label class="form-label">配置名称<span class="req">*</span></label><input data-field="aname" value="${cfg?cfg.name:''}" ${readonly?'readonly':''}></div>
+     <div class="form-group"><label class="form-label">所属项目<span class="req">*</span></label>
+       <select data-field="aproject" ${readonly?'disabled':''}>${PROJECTS.map(p=>`<option value="${p.id}" ${cfg&&cfg.project===p.id?'selected':''}>${p.id} · ${p.name}</option>`).join('')}</select></div>
+     <div class="form-group full"><label class="form-label">备注</label><input data-field="aremark" value="${cfg?cfg.remark:''}" ${readonly?'readonly':''}></div>
+   </div>
+   <div class="section-title">${type} 参数 <span class="badge">${defs.length} 项</span></div>
+   <div class="form-grid">${defs.map(([k,l])=>`<div class="form-group"><label class="form-label">${l}<span class="req">*</span></label>
+     <input data-param="${k}" value="${params[k]||''}" ${readonly?'readonly':''}></div>`).join('')}</div>`,
+  footer:readonly?`<button class="btn" onclick="closeModal()">关闭</button>`
+   :`<button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveAlgo(this.closest('.modal-overlay'),'${id||''}','${type}')">保存</button>`});
+}
+function saveAlgo(ov,id,type){
+ const name=fv(ov,'aname'),project=fv(ov,'aproject');
+ const defs=PARAM_DEFS[type]||[];
+ const params={};defs.forEach(([k])=>{params[k]=(ov.querySelector(`[data-param="${k}"]`)?.value||'').trim();});
+ const errs=[];
+ if(!name)errs.push('配置名称不能为空');
+ if(!project)errs.push('所属项目不能为空');
+ if(!ALGO_TYPES.includes(type))errs.push('算法类型必须为能耗代理、负荷预测或实时优化之一');
+ if(ALGO_CONFIGS.some(a=>a.name===name&&a.project===project&&a.id!==id))errs.push('同一项目下配置名称不能重复');
+ defs.forEach(([k,l])=>{if(!params[k])errs.push(`${type} 必填参数「${l}」缺失`);});
+ if(errs.length){showErrors(ov,errs);return;}
+ const rec={id:id||fv(ov,'aid'),name,type,project,remark:fv(ov,'aremark'),params,updater:'张策',updateTime:nowStr()};
+ const i=ALGO_CONFIGS.findIndex(a=>a.id===rec.id);
+ if(i>=0)Object.assign(ALGO_CONFIGS[i],rec);
+ else ALGO_CONFIGS.unshift({...rec,creator:'张策',createTime:nowStr()});
+ closeModal();render('algo');toast(`参数配置 ${rec.id} 已保存，类型与参数匹配校验通过`,'success');
+}
+
+/* ================= 4 算法模型 ================= */
+function renderModel(){
+ return `<div class="page-header"><div class="page-title">算法模型（第四层）</div>
+  <div class="page-desc">聚合根保存模型ID、名称、版本号、模型文件ID、训练时间、算法参数配置ID与备注；模型通过参数配置ID引用参数聚合，策略只引用已启用模型ID。</div></div>
+ <div class="toolbar">
+   <input type="text" id="modelSearch" placeholder="检索模型ID / 名称 / 版本 / 配置ID" oninput="filterTable('modelSearch','modelTable')">
+   <button class="btn btn-primary btn-sm" onclick="openTrain()">训练算法模型</button>
+ </div>
+ <div class="table-wrap"><table id="modelTable"><thead><tr>
+   <th>模型ID</th><th>模型名称</th><th>版本号</th><th>模型文件ID</th><th>参数配置ID</th><th>算法类型</th><th>所属项目</th><th>训练时间</th><th>状态</th><th>操作</th>
+ </tr></thead><tbody>${MODELS.map(m=>`<tr>
+   <td class="link-code">${m.id}</td><td>${m.name}</td><td>${m.version}</td><td class="link-code">${m.fileId}</td>
+   <td><button class="btn-link" data-act="model-config" data-id="${m.configId}">${m.configId}</button></td>
+   <td>${m.type}</td><td>${m.project}</td><td class="text-muted">${m.trainTime}</td><td>${modelTag(m.status)}</td>
+   <td class="row-actions">
+     <button class="btn-link" data-act="model-view" data-id="${m.id}">查看</button>
+     <button class="btn-link" data-act="model-retrain" data-id="${m.id}">训练新版本</button>
+     ${m.status==='训练中'?'<span class="text-muted">训练中</span>':`<button class="btn-link" data-act="model-toggle" data-id="${m.id}">${m.status==='已启用'?'停用':'启用'}</button>`}
+   </td></tr>`).join('')}</tbody></table></div>`;
+}
+function bump(v){const m=/^v?(\d+)\.(\d+)\.(\d+)$/.exec(v||'');return m?`v${m[1]}.${m[2]}.${Number(m[3])+1}`:'v1.0.1';}
+function openTrain(opt={}){
+ const source=MODELS.find(m=>m.id===opt.sourceId);
+ const list=ALGO_CONFIGS.filter(a=>a.type!=='实时优化算法');
+ const sel=list.find(a=>a.id===(source?source.configId:opt.configId))||list[0];
+ if(!sel){openModal({title:'训练算法模型',hideFooter:true,body:'<div class="err-box"><div class="err-title">请先创建能耗代理或负荷预测算法参数配置</div></div>'});return;}
+ const name=source?source.name:`${sel.project} ${sel.type==='负荷预测算法'?'负荷预测模型':'能耗代理模型'}`;
+ const version=source?bump(source.version):'v1.0.0';
+ openModal({title:source?`训练新版本 - ${source.id}`:'训练算法模型',size:'modal-lg',
+  body:`<div class="flow-hint">流程：选择参数配置ID → 校验引用与训练数据 → 创建模型版本 → 算法服务训练 → 回写模型文件ID与训练时间。</div>
+   <div class="form-grid">
+     <div class="form-group full"><label class="form-label">算法参数配置<span class="req">*</span></label>
+       <select data-field="mconfig" ${source?'disabled':''}>${list.map(a=>`<option value="${a.id}" ${a.id===sel.id?'selected':''}>${a.id} · ${a.name}</option>`).join('')}</select></div>
+     <div class="form-group"><label class="form-label">模型名称<span class="req">*</span></label><input data-field="mname" value="${name}"></div>
+     <div class="form-group"><label class="form-label">版本号<span class="req">*</span></label><input data-field="mversion" value="${version}"></div>
+     <div class="form-group"><label class="form-label">训练数据开始日期<span class="req">*</span></label><input data-field="mstart" value="2025-09-01"></div>
+     <div class="form-group"><label class="form-label">训练数据结束日期<span class="req">*</span></label><input data-field="mend" value="2025-11-09"></div>
+     <div class="form-group full"><label class="form-label">备注</label><input data-field="mremark" value="${source?'基于 '+source.id+' 训练新版本':''}"></div>
+   </div>
+   <div class="note" style="margin-top:12px">同一模型名称下版本号必须唯一；历史版本保留。实时优化算法为在线参数化算法，不产生离线模型。</div>`,
+  footer:`<button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="submitTrain(this.closest('.modal-overlay'),'${source?source.id:''}')">提交训练</button>`});
+}
+function submitTrain(ov,sourceId){
+ const configId=sourceId?MODELS.find(m=>m.id===sourceId).configId:fv(ov,'mconfig');
+ const cfg=ALGO_CONFIGS.find(a=>a.id===configId);
+ const name=fv(ov,'mname'),version=fv(ov,'mversion'),start=fv(ov,'mstart'),end=fv(ov,'mend');
+ const errs=[];
+ if(!cfg)errs.push('算法参数配置ID必须存在');
+ if(cfg&&cfg.type==='实时优化算法')errs.push('实时优化算法不产生离线模型');
+ if(!name)errs.push('模型名称不能为空');
+ if(!/^v\d+\.\d+\.\d+$/.test(version))errs.push('版本号格式应为 vX.Y.Z');
+ if(MODELS.some(m=>m.name===name&&m.version===version))errs.push('同一模型名称下版本号必须唯一');
+ if(!start||!end)errs.push('训练数据区间不能为空');
+ if(start&&end&&start>end)errs.push('训练数据开始日期不能晚于结束日期');
+ if(errs.length){showErrors(ov,errs);return;}
+ const model={id:nextId('M',MODELS),name,version,fileId:'待生成',configId,type:cfg.type,project:cfg.project,
+  trainTime:'-',trainRange:`${start} ~ ${end}`,status:'训练中',remark:fv(ov,'mremark')};
+ MODELS.unshift(model);closeModal();render('model');
+ toast(`模型 ${model.id} 训练请求已提交`,'info');
+ setTimeout(()=>{model.fileId=`MF-${model.id}-${version.replace(/[^0-9]/g,'')}`;model.trainTime=nowStr();model.status='已启用';
+  if(CUR.page==='model')render('model');toast(`模型 ${model.id} 训练完成，文件ID已回写`,'success');},2000);
+}
+function viewModel(id){
+ const m=MODELS.find(x=>x.id===id);if(!m)return;
+ const rows=[['模型ID',m.id],['模型名称',m.name],['版本号',m.version],['模型文件ID',m.fileId],['算法参数配置ID',m.configId],
+  ['算法类型',m.type],['所属项目',m.project],['训练时间',m.trainTime],['训练数据区间',m.trainRange],['模型状态',m.status],['备注',m.remark||'-']];
+ openModal({title:`算法模型详情 - ${id}`,size:'modal-lg',
+  body:`<div class="form-grid">${rows.map(([l,v],i)=>`<div class="form-group ${i===rows.length-1?'full':''}">
+   <label class="form-label">${l}</label><input value="${v}" readonly></div>`).join('')}</div>`,
+  footer:`<button class="btn" onclick="closeModal();openAlgo('${m.configId}',{readonly:true})">查看参数配置</button>
+   <button class="btn btn-primary" onclick="closeModal()">关闭</button>`});
+}
+function toggleModel(id){
+ const m=MODELS.find(x=>x.id===id);
+ if(!m||m.status==='训练中'){toast('训练中的模型不能变更启停状态','info');return;}
+ if(m.status==='已启用'){
+  const used=STRATEGIES.filter(s=>!s.executed&&(s.modelId===id||s.forecastModelId===id));
+  if(used.length){toast(`模型被未执行策略 ${used.map(s=>s.id).join('、')} 引用，不能停用`,'danger');return;}
+ }
+ m.status=m.status==='已启用'?'已停用':'已启用';render('model');
+ toast(`模型 ${id} 已${m.status==='已启用'?'启用':'停用'}`,'success');
+}
+
+/* ================= 5 策略 ================= */
+function renderStrategy(){
+ return `<div class="page-header"><div class="page-title">策略管理（第五层）</div>
+  <div class="page-desc">统一承载最优策略与专家策略；聚合根包含是否符合预测、策略名称、是否已执行、策略类型，子实体包含策略拓展信息、策略控制明细与最优策略请求记录。</div></div>
+ <div class="toolbar">
+   <input type="text" id="strategySearch" placeholder="检索策略ID / 名称 / 项目 / 模型ID" oninput="filterStrategy()">
+   <select id="strategyTypeFilter" onchange="filterStrategy()"><option value="">全部策略类型</option><option>最优策略</option><option>专家策略</option></select>
+   <button class="btn btn-sm spacer" onclick="openExpert()">创建专家策略</button>
+   <button class="btn btn-primary btn-sm" onclick="openGen()">生成最优策略</button>
+   <button class="btn btn-success btn-sm" onclick="openRealtime()">获取实时最优策略</button>
+ </div>
+ <div class="table-wrap"><table id="strategyTable"><thead><tr>
+   <th>策略ID</th><th>策略名称</th><th>策略类型</th><th>来源</th><th>所属项目</th><th>是否符合预测</th><th>优化模型ID</th><th>预测模型ID</th><th>生成状态</th><th>是否已执行</th><th>更新人</th><th>更新时间</th><th>操作</th>
+ </tr></thead><tbody>${STRATEGIES.map(s=>`<tr data-type="${s.strategyType}">
+   <td class="link-code">${s.id}</td><td>${s.name}</td>
+   <td>${tag(s.strategyType,s.strategyType==='最优策略'?'status-running':'status-draft')}</td>
+   <td>${s.source}</td><td>${s.project}</td><td>${s.forecast?'是':'否'}</td>
+   <td class="link-code">${s.modelId}</td><td class="link-code">${s.forecastModelId}</td>
+   <td>${genTag(s.genStatus)}</td><td>${tag(s.executed?'是':'否',s.executed?'status-on':'status-draft')}</td>
+   <td>${s.updater}</td><td class="text-muted">${s.updateTime}</td>
+   <td class="row-actions">
+     <button class="btn-link" data-act="strategy-view" data-id="${s.id}">查看</button>
+     ${s.strategyType==='专家策略'&&!s.executed?`<button class="btn-link" data-act="strategy-edit" data-id="${s.id}">编辑</button>`:''}
+     <button class="btn-link" data-act="strategy-ctrl" data-id="${s.id}">控制明细</button>
+     ${s.strategyType==='最优策略'?`<button class="btn-link" data-act="strategy-req" data-id="${s.id}">请求记录</button>`:''}
+     ${s.genStatus==='已生成'&&!s.executed?`<button class="btn-link" data-act="strategy-exec" data-id="${s.id}">下发执行</button>`:''}
+     ${!s.executed?`<button class="btn-link danger" data-act="strategy-del" data-id="${s.id}">删除</button>`:''}
+   </td></tr>`).join('')}</tbody></table></div>`;
+}
+function filterStrategy(){
+ const kw=(document.getElementById('strategySearch').value||'').toLowerCase();
+ const type=document.getElementById('strategyTypeFilter').value;
+ document.querySelectorAll('#strategyTable tbody tr').forEach(tr=>{
+  const ok=tr.innerText.toLowerCase().includes(kw)&&(!type||tr.dataset.type===type);
+  tr.style.display=ok?'':'none';});
+}
+function openExpert(id){
+ const s=STRATEGIES.find(x=>x.id===id);
+ if(s&&(s.strategyType!=='专家策略'||s.executed)){toast('仅未执行的专家策略可编辑','danger');return;}
+ const d=s||{id:nextId('S',STRATEGIES),name:'',project:'P001',forecast:false,remark:'',
+  extend:{season:'过渡季',validity:''},controls:[{cat:'冷水机组',device:'',on:'运行',freq:'—'}]};
+ openModal({title:s?`编辑专家策略 - ${s.id}`:'创建专家策略',size:'modal-xl',
+  body:`<div class="flow-hint">专家策略由人工维护，不调用算法服务；<b>已执行策略不允许修改</b>。保存时校验必填、名称唯一、至少一条控制明细。</div>
+   <div class="form-grid">
+     <div class="form-group"><label class="form-label">策略ID</label><input data-field="sid" value="${d.id}" readonly></div>
+     <div class="form-group"><label class="form-label">策略类型</label><input value="专家策略" readonly></div>
+     <div class="form-group"><label class="form-label">策略名称<span class="req">*</span></label><input data-field="sname" value="${d.name}"></div>
+     <div class="form-group"><label class="form-label">所属项目<span class="req">*</span></label>
+       <select data-field="sproject">${PROJECTS.map(p=>`<option value="${p.id}" ${p.id===d.project?'selected':''}>${p.id} · ${p.name}</option>`).join('')}</select></div>
+     <div class="form-group"><label class="form-label">是否符合预测</label>
+       <select data-field="sforecast"><option value="false" ${!d.forecast?'selected':''}>否</option><option value="true" ${d.forecast?'selected':''}>是</option></select></div>
+     <div class="form-group"><label class="form-label">策略来源</label><input value="${s?s.source:'手动维护'}" readonly></div>
+     <div class="form-group full"><label class="form-label">备注</label><input data-field="sremark" value="${d.remark}"></div>
+   </div>
+   <div class="section-title">策略拓展信息</div>
+   <div class="form-grid">
+     <div class="form-group"><label class="form-label">适用季节</label><input data-ext="season" value="${d.extend.season||''}"></div>
+     <div class="form-group"><label class="form-label">策略有效域</label><input data-ext="validity" value="${d.extend.validity||''}"></div>
+   </div>
+   <div class="section-title">策略控制明细 <span class="badge" id="ctrlCount">${d.controls.length} 条</span>
+     <button class="btn btn-sm" onclick="addCtrl()">+ 增加设备</button></div>
+   <div class="sub-table"><table><thead><tr><th>设备类别</th><th>设备ID</th><th>启停状态</th><th>频率设定(Hz)</th><th style="width:64px">操作</th></tr></thead>
+     <tbody id="ctrlBody">${d.controls.map(c=>ctrlRow(c)).join('')}</tbody></table></div>`,
+  footer:`<button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveExpert(this.closest('.modal-overlay'),'${s?s.id:''}')">保存</button>`});
+}
+function ctrlRow(c={}){
+ return `<tr><td><select data-ctrl="cat">${CTRL_CATS.map(k=>`<option ${k===c.cat?'selected':''}>${k}</option>`).join('')}</select></td>
+  <td><input data-ctrl="device" value="${c.device||''}" placeholder="设备ID"></td>
+  <td><select data-ctrl="on">${['运行','停止'].map(k=>`<option ${k===c.on?'selected':''}>${k}</option>`).join('')}</select></td>
+  <td><input data-ctrl="freq" value="${c.freq||''}" placeholder="—"></td>
+  <td><button class="btn-link danger" onclick="rmCtrl(this)">删除</button></td></tr>`;}
+function addCtrl(){document.getElementById('ctrlBody').insertAdjacentHTML('beforeend',ctrlRow());
+ document.getElementById('ctrlCount').textContent=`${document.querySelectorAll('#ctrlBody tr').length} 条`;}
+function rmCtrl(b){b.closest('tr').remove();document.getElementById('ctrlCount').textContent=`${document.querySelectorAll('#ctrlBody tr').length} 条`;}
+function saveExpert(ov,id){
+ const name=fv(ov,'sname'),project=fv(ov,'sproject'),forecast=fv(ov,'sforecast')==='true';
+ const controls=readRows('ctrlBody','ctrl').filter(c=>c.device);
+ const extend={};ov.querySelectorAll('[data-ext]').forEach(el=>{extend[el.dataset.ext]=el.value.trim();});
+ const errs=[];
+ if(!name)errs.push('策略名称不能为空');
+ if(!project)errs.push('所属项目不能为空');
+ if(STRATEGIES.some(s=>s.project===project&&s.name===name&&s.id!==id))errs.push('同一项目下策略名称必须唯一');
+ if(!controls.length)errs.push('专家策略至少需要一条设备控制明细');
+ if(errs.length){showErrors(ov,errs);return;}
+ const rec={id:id||fv(ov,'sid'),name,project,forecast,remark:fv(ov,'sremark'),extend,controls,updater:'张策',updateTime:nowStr()};
+ const i=STRATEGIES.findIndex(s=>s.id===rec.id);
+ if(i>=0)Object.assign(STRATEGIES[i],rec);
+ else STRATEGIES.unshift({...rec,strategyType:'专家策略',source:'手动维护',modelId:'-',forecastModelId:'-',
+  executed:false,requestId:'-',genStatus:'已生成',genRange:'-',matchLevel:'-',distance:'-',matchStatus:'-',creator:'张策'});
+ closeModal();render('strategy');toast(`专家策略 ${rec.id} 已保存`,'success');
+}
+function viewStrategy(id){
+ const s=STRATEGIES.find(x=>x.id===id);if(!s)return;
+ const rows=[['策略ID',s.id],['策略名称',s.name],['策略类型',s.strategyType],['策略来源',s.source],
+  ['所属项目',`${s.project} · ${pName(s.project)}`],['是否符合预测',s.forecast?'是':'否'],
+  ['优化模型ID',s.modelId],['预测模型ID',s.forecastModelId],['生成状态',s.genStatus],['生成数据区间',s.genRange],
+  ['是否已执行',s.executed?'是':'否'],['适用季节',s.extend?s.extend.season:'-'],['策略有效域',s.extend?s.extend.validity:'-'],
+  ['更新人',s.updater],['更新时间',s.updateTime],['备注',s.remark||'-']];
+ openModal({title:`策略详情 - ${id}`,size:'modal-lg',
+  body:`<div class="form-grid">${rows.map(([l,v],i)=>`<div class="form-group ${i===rows.length-1?'full':''}">
+   <label class="form-label">${l}</label><input value="${v}" readonly></div>`).join('')}</div>
+   <div class="note" style="margin-top:12px">控制明细 ${s.controls?s.controls.length:0} 条；${s.strategyType==='最优策略'?`最优策略请求记录 ${s.requestId}`:'专家策略无请求记录'}。</div>`,
+  footer:`<button class="btn" onclick="closeModal();viewCtrl('${s.id}')">控制明细</button><button class="btn btn-primary" onclick="closeModal()">关闭</button>`});
+}
+function viewCtrl(id){
+ const s=STRATEGIES.find(x=>x.id===id);if(!s)return;
+ const locked=s.executed||s.strategyType==='最优策略';
+ const list=s.controls||[];
+ openModal({title:`策略控制明细 - ${id}`,size:'modal-lg',
+  body:`<div class="flow-hint">${locked?'最优策略为算法结果、已执行策略已锁定，控制明细只读。':'专家策略执行前可维护控制明细；执行后自动锁定。'}</div>
+   <div class="sub-table"><table><thead><tr><th>设备类别</th><th>设备ID</th><th>启停状态</th><th>频率设定(Hz)</th></tr></thead>
+   <tbody>${list.length?list.map(c=>`<tr><td>${c.cat}</td><td>${c.device}</td><td>${c.on}</td><td>${c.freq}</td></tr>`).join('')
+    :'<tr><td colspan="4" class="text-muted">暂无控制明细</td></tr>'}</tbody></table></div>`,
+  footer:`<button class="btn btn-primary" onclick="closeModal()">关闭</button>`});
+}
+function viewReq(id){
+ const s=STRATEGIES.find(x=>x.id===id);if(!s)return;
+ const rows=[['请求记录ID',s.requestId],['策略ID',s.id],['优化模型ID',s.modelId],['预测模型ID',s.forecastModelId],
+  ['是否符合预测',s.forecast?'是':'否'],['输入数据/区间',s.genRange],['生成状态',s.genStatus],['匹配状态',s.matchStatus],
+  ['匹配层级',s.matchLevel],['匹配距离',s.distance],['更新时间',s.updateTime]];
+ openModal({title:`最优策略请求记录 - ${s.requestId}`,size:'modal-lg',
+  body:`<div class="form-grid">${rows.map(([l,v])=>`<div class="form-group"><label class="form-label">${l}</label><input value="${v}" readonly></div>`).join('')}</div>`,
+  footer:`${s.realtimeSnapshot?`<button class="btn" onclick="closeModal();viewSnap('${s.id}')">实时数据快照</button>`:''}
+   <button class="btn btn-primary" onclick="closeModal()">关闭</button>`});
+}
+function viewSnap(id){
+ const s=STRATEGIES.find(x=>x.id===id),snap=s.realtimeSnapshot||{};
+ const rows=[['当前冷负荷 Q_load',snap.qLoad+' kW'],['冷冻水供水温度',snap.supply+' ℃'],
+  ['冷源侧冷冻水总流量',snap.gTotal+' m³/h'],['用户侧最小冷冻水流量',snap.gUser+' m³/h'],
+  ['冷冻水供回水压差',snap.deltaP+' kPa'],['室外干球温度',snap.env+' ℃'],['系统总功率',snap.power+' kW']];
+ openModal({title:`实时数据快照 - ${id}`,size:'modal-lg',
+  body:`<div class="flow-hint">快照采样时间：${snap.timestamp||'-'}；匹配状态：${s.matchStatus||'-'}（${s.matchLevel||'-'}，距离 ${s.distance||'-'}）。</div>
+   <div class="sub-table"><table><thead><tr><th>参数</th><th>数值</th></tr></thead>
+   <tbody>${rows.map(([l,v])=>`<tr><td>${l}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>`,
+  footer:`<button class="btn btn-primary" onclick="closeModal()">关闭</button>`});
+}
+function modelOpts(type){
+ const list=MODELS.filter(m=>m.type===type&&m.status==='已启用');
+ return list.length?list.map(m=>`<option value="${m.id}">${m.id} · ${m.name} · ${m.version} · ${m.project}</option>`).join('')
+  :'<option value="">无已启用模型</option>';
+}
+function openGen(){
+ openModal({title:'生成最优策略',size:'modal-lg',
+  body:`<div class="flow-hint">流程：选择已启用优化模型 → 是否符合预测 → 选择运行数据区间 → 创建最优策略请求记录 → 算法服务生成策略。</div>
+   <div class="form-grid">
+     <div class="form-group full"><label class="form-label">优化模型<span class="req">*</span></label><select data-field="gmodel">${modelOpts('能耗代理+策略生成算法')}</select></div>
+     <div class="form-group"><label class="form-label">所属项目<span class="req">*</span></label>
+       <select data-field="gproject">${PROJECTS.map(p=>`<option value="${p.id}">${p.id} · ${p.name}</option>`).join('')}</select></div>
+     <div class="form-group"><label class="form-label">策略名称</label><input data-field="gname" placeholder="留空自动生成"></div>
+     <div class="form-group"><label class="form-label">是否符合预测</label>
+       <select data-field="gforecast" onchange="toggleFc(this)"><option value="false">否</option><option value="true">是</option></select></div>
+     <div class="form-group"><label class="form-label">负荷预测模型</label><select data-field="gfc" disabled>${modelOpts('负荷预测算法')}</select></div>
+     <div class="form-group"><label class="form-label">运行数据开始日期<span class="req">*</span></label><input data-field="gstart" value="2025-07-01"></div>
+     <div class="form-group"><label class="form-label">运行数据结束日期<span class="req">*</span></label><input data-field="gend" value="2025-09-30"></div>
+   </div>
+   <div class="note" style="margin-top:12px">模型与所属项目必须匹配；选择负荷预测时，预测模型ID必填且须为已启用状态。</div>`,
+  footer:`<button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="submitGen(this.closest('.modal-overlay'))">生成策略</button>`});
+}
+function toggleFc(sel){
+ const t=sel.closest('.form-grid').querySelector('[data-field$="fc"]');
+ if(t&&t!==sel)t.disabled=sel.value!=='true';
+}
+function checkModels(modelId,fcId,project,forecast){
+ const errs=[];
+ const m=MODELS.find(x=>x.id===modelId&&x.status==='已启用');
+ if(!m)errs.push('必须选择已启用的优化模型');
+ else if(m.project!==project)errs.push('优化模型与所属项目不匹配');
+ if(forecast){
+  const f=MODELS.find(x=>x.id===fcId&&x.status==='已启用');
+  if(!f)errs.push('启用负荷预测时必须选择已启用的预测模型');
+  else{
+   if(f.type!=='负荷预测算法')errs.push('预测模型必须为负荷预测算法模型');
+   if(f.project!==project)errs.push('预测模型与所属项目不匹配');
+  }
+ }
+ return errs;
+}
+function submitGen(ov){
+ const modelId=fv(ov,'gmodel'),project=fv(ov,'gproject');
+ const forecast=fv(ov,'gforecast')==='true';
+ const fcId=forecast?fv(ov,'gfc'):'-';
+ const start=fv(ov,'gstart'),end=fv(ov,'gend');
+ const reqId=nextId('R',STRATEGIES.map(s=>({id:s.requestId})));
+ const name=fv(ov,'gname')||`${project}-最优策略-${reqId}`;
+ const errs=checkModels(modelId,fcId,project,forecast);
+ if(!start||!end)errs.push('运行数据区间不能为空');
+ if(start&&end&&start>end)errs.push('开始日期不能晚于结束日期');
+ if(STRATEGIES.some(s=>s.project===project&&s.name===name))errs.push('同一项目下策略名称必须唯一');
+ if(errs.length){showErrors(ov,errs);return;}
+ const row={id:nextId('S',STRATEGIES),name,strategyType:'最优策略',source:'算法生成',project,modelId,forecastModelId:fcId,
+  forecast,executed:false,requestId:reqId,genStatus:'生成中',genRange:`${start} ~ ${end}`,matchLevel:'-',distance:'-',matchStatus:'-',
+  creator:'张策',updater:'张策',updateTime:nowStr(),remark:'由运行数据区间生成',
+  extend:{season:'-',validity:`${start} ~ ${end}`},controls:[]};
+ STRATEGIES.unshift(row);closeModal();render('strategy');
+ toast(`最优策略请求 ${reqId} 已提交`,'info');
+ setTimeout(()=>{row.genStatus='已生成';row.updateTime=nowStr();
+  row.controls=[{cat:'冷水机组',device:'C001 / C002',on:'运行',freq:'—'},
+                {cat:'冷冻泵',device:'PCH01 / PCH02',on:'运行',freq:'42 / 41'}];
+  if(CUR.page==='strategy')render('strategy');
+  toast(`策略 ${row.id} 生成完成，等待下发执行`,'success');},2200);
+}
+function openRealtime(){
+ openModal({title:'获取实时最优策略',size:'modal-xl',
+  body:`<div class="flow-hint">流程：选择已启用模型 → 是否符合预测 → 填写实时运行数据 → 校验并创建请求记录 → 算法服务生成最优策略。</div>
+   <div class="form-grid">
+     <div class="form-group full"><label class="form-label">优化模型<span class="req">*</span></label><select data-field="rmodel">${modelOpts('能耗代理+策略生成算法')}</select></div>
+     <div class="form-group"><label class="form-label">所属项目<span class="req">*</span></label>
+       <select data-field="rproject">${PROJECTS.map(p=>`<option value="${p.id}">${p.id} · ${p.name}</option>`).join('')}</select></div>
+     <div class="form-group"><label class="form-label">数据采样时间</label><input data-field="rtime" value="${nowStr()}"></div>
+     <div class="form-group"><label class="form-label">是否符合预测</label>
+       <select data-field="rforecast" onchange="toggleFc(this)"><option value="false">否</option><option value="true" selected>是</option></select></div>
+     <div class="form-group"><label class="form-label">负荷预测模型</label><select data-field="rfc">${modelOpts('负荷预测算法')}</select></div>
+     <div class="form-group"><label class="form-label">当前冷负荷 Q_load (kW)<span class="req">*</span></label><input data-field="rload" value="1250"></div>
+     <div class="form-group"><label class="form-label">冷冻水供水温度(℃)<span class="req">*</span></label><input data-field="rsupply" value="7.2"></div>
+     <div class="form-group"><label class="form-label">冷源侧总流量(m³/h)<span class="req">*</span></label><input data-field="rflow" value="185"></div>
+     <div class="form-group"><label class="form-label">用户侧最小流量(m³/h)<span class="req">*</span></label><input data-field="ruser" value="150"></div>
+     <div class="form-group"><label class="form-label">室外干球温度(℃)</label><input data-field="renv" value="26.5"></div>
+     <div class="form-group"><label class="form-label">系统总功率(kW)</label><input data-field="rpower" value="480"></div>
+   </div>`,
+  footer:`<button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="submitRealtime(this.closest('.modal-overlay'))">获取策略</button>`});
+}
+function submitRealtime(ov){
+ const modelId=fv(ov,'rmodel'),project=fv(ov,'rproject');
+ const forecast=fv(ov,'rforecast')==='true';
+ const fcId=forecast?fv(ov,'rfc'):'-';
+ const q=fv(ov,'rload'),supply=fv(ov,'rsupply'),flow=fv(ov,'rflow'),user=fv(ov,'ruser'),time=fv(ov,'rtime');
+ const errs=checkModels(modelId,fcId,project,forecast);
+ if(!q)errs.push('核心工况「当前冷负荷」缺失');
+ if(!supply)errs.push('核心工况「冷冻水供水温度」缺失');
+ if(!flow)errs.push('核心工况「冷源侧总流量」缺失');
+ if(!user)errs.push('核心工况「用户侧最小流量」缺失');
+ [q,supply,flow,user].forEach((v,i)=>{if(v&&(!Number.isFinite(Number(v))||Number(v)<0))errs.push(`核心工况第 ${i+1} 项必须为非负数`);});
+ if(errs.length){showErrors(ov,errs);return;}
+ const ql=Number(q),domain={min:300,max:1600};
+ const hit=ql>=domain.min&&ql<=domain.max;
+ const distance=hit?(Math.abs(ql-1250)/1250).toFixed(3):'-';
+ const level=hit?(distance<0.15?'第一层':distance<0.35?'第二层':'第三层'):'-';
+ const reqId=nextId('R',STRATEGIES.map(s=>({id:s.requestId})));
+ const row={id:nextId('S',STRATEGIES),name:`${project}-实时最优策略-${reqId}`,strategyType:'最优策略',source:'实时优化',
+  project,modelId,forecastModelId:fcId,forecast,executed:false,requestId:reqId,
+  genStatus:hit?'已生成':'生成失败',genRange:time,matchLevel:level,distance,matchStatus:hit?'命中':'未命中',
+  creator:'实时优化',updater:'实时优化',updateTime:nowStr(),
+  remark:hit?'实时工况快照匹配生成':'实时请求未命中，保留请求记录',
+  extend:{season:'-',validity:'实时工况'},
+  controls:hit?[{cat:'冷水机组',device:'C001 / C002',on:'运行',freq:'—'},
+                 {cat:'冷冻泵',device:'PCH01 / PCH02',on:'运行',freq:'42 / 41'},
+                 {cat:'冷却泵',device:'PCO01 / PCO02',on:'运行',freq:'44 / 45'},
+                 {cat:'冷却塔',device:'T001 / T002',on:'运行',freq:'42 / 41'}]:[],
+  realtimeSnapshot:{qLoad:q,supply,gTotal:flow,gUser:user,deltaP:'145',env:fv(ov,'renv')||'-',power:fv(ov,'rpower')||'-',timestamp:time}};
+ STRATEGIES.unshift(row);closeModal();render('strategy');
+ if(hit){
+  openModal({title:'获取最优策略结果',size:'modal-lg',
+   body:`<div class="note">请求记录 ${reqId} 已创建，算法服务返回命中结果，生成策略 ${row.id}。</div>
+    <div class="form-grid" style="margin-top:12px">
+      <div class="form-group"><label class="form-label">新策略</label><input value="${row.id} · ${row.name}" readonly></div>
+      <div class="form-group"><label class="form-label">优化模型</label><input value="${modelId}" readonly></div>
+      <div class="form-group"><label class="form-label">匹配层级</label><input value="${level}" readonly></div>
+      <div class="form-group"><label class="form-label">匹配距离</label><input value="${distance}" readonly></div>
+    </div>`,
+   footer:`<button class="btn" onclick="closeModal()">稍后下发</button>
+    <button class="btn btn-primary" onclick="execStrategy('${row.id}')">确认下发</button>`});
+ }else{
+  openModal({title:'获取最优策略结果',size:'modal-lg',
+   body:`<div class="err-box"><div class="err-title">未命中策略（KNN 三层匹配均无有效近邻）</div>
+     <ul><li>当前冷负荷 ${ql} kW 超出现有策略有效域 ${domain.min}~${domain.max} kW</li>
+     <li>请求记录 ${reqId} 已保留，可补充该工况样本后重新生成</li></ul></div>
+     <div class="note">按业务规则：沿用上一策略执行，并触发探索；本次未生成可下发策略。</div>`,
+   footer:'<button class="btn" onclick="closeModal()">关闭</button>'});
+ }
+}
+function execStrategy(id){
+ const s=STRATEGIES.find(x=>x.id===id);if(!s)return;
+ if(s.executed){toast('该策略已执行，无需重复下发','info');return;}
+ if(s.genStatus!=='已生成'){toast('策略尚未生成完成，不能下发','info');return;}
+ openModal({title:`下发执行 - ${id}`,
+  body:`<div class="flow-hint">即将向 <b>${s.project}</b> 下发「${s.name}」的控制明细。执行成功后回写聚合根的<b>是否已执行</b>，并锁定控制明细。</div>`,
+  footer:`<button class="btn" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="confirmExec('${id}')">确认下发</button>`});
+}
+function confirmExec(id){
+ const s=STRATEGIES.find(x=>x.id===id);if(!s||s.executed)return;
+ s.executed=true;s.updater='张策';s.updateTime=nowStr();
+ closeModal();render('strategy');toast(`策略 ${id} 已执行，执行状态已回写`,'success');
+}
+
+/* ================= 删除 ================= */
+function delRecord(id,type){
+ const guards={
+  project:()=>HISTORY.some(h=>h.project===id)?'该项目存在运行记录引用'
+   :ALGO_CONFIGS.some(a=>a.project===id)?'该项目存在参数配置引用'
+   :STRATEGIES.some(s=>s.project===id)?'该项目存在策略引用':'',
+  algo:()=>MODELS.some(m=>m.configId===id)?'该参数配置已被算法模型引用':'',
+  model:()=>STRATEGIES.some(s=>!s.executed&&(s.modelId===id||s.forecastModelId===id))?'该模型被未执行策略引用':'',
+  strategy:()=>{const s=STRATEGIES.find(x=>x.id===id);return s&&s.executed?'已执行策略不允许删除':'';},
+  history:()=>''
+ };
+ const block=guards[type]?guards[type]():'';
+ if(block){toast(block+'，不允许删除','danger');return;}
+ openModal({title:'删除确认',body:`<p>确定要删除 <strong style="color:#dc2626">${id}</strong> 吗？此操作不可撤销。</p>`,
+  footer:`<button class="btn" onclick="closeModal()">取消</button>
+   <button class="btn btn-danger" onclick="doDelete('${id}','${type}')">确认删除</button>`});
+}
+function doDelete(id,type){
+ const map={project:PROJECTS,history:HISTORY,algo:ALGO_CONFIGS,model:MODELS,strategy:STRATEGIES};
+ const list=map[type];const i=list.findIndex(x=>x.id===id);
+ if(i>=0)list.splice(i,1);
+ closeModal();render(CUR.page);toast(`${id} 已删除`,'success');
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click',e=>{
+ const nav=e.target.closest('[data-nav]');
+ if(nav){render(nav.dataset.nav);return;}
+ const el=e.target.closest('[data-act]');
+ if(!el)return;
+ const id=el.dataset.id;
+ const acts={
+  'project-view':()=>openProject(id,'view'),'project-edit':()=>openProject(id,'edit'),'project-del':()=>delRecord(id,'project'),
+  'history-view':()=>openHistory(id,'view'),'history-edit':()=>openHistory(id,'edit'),'history-del':()=>delRecord(id,'history'),
+  'algo-view':()=>openAlgo(id,{readonly:true}),'algo-edit':()=>openAlgo(id),'algo-del':()=>delRecord(id,'algo'),
+  'model-train':()=>openTrain({configId:id}),'model-retrain':()=>openTrain({sourceId:id}),
+  'model-view':()=>viewModel(id),'model-toggle':()=>toggleModel(id),'model-config':()=>openAlgo(id,{readonly:true}),
+  'strategy-view':()=>viewStrategy(id),'strategy-edit':()=>openExpert(id),
+  'strategy-ctrl':()=>viewCtrl(id),'strategy-req':()=>viewReq(id),
+  'strategy-exec':()=>execStrategy(id),'strategy-del':()=>delRecord(id,'strategy')
+ };
+ if(acts[el.dataset.act])acts[el.dataset.act]();
+});
+
+render('project');
+</script>
+</body>
+</html>
