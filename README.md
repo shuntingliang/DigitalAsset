@@ -15,9 +15,11 @@
 ```bash
 npm install
 npm run dev      # 打开 http://localhost:5173
-npm run build    # 类型检查 + 生产构建
+npm run build    # 类型检查 + 单文件构建
 npm run preview  # 预览生产构建
 ```
+
+构建产物 `dist/index.html` 已通过 `vite-plugin-singlefile` 将 JS/CSS 全部内联，可直接双击打开，无需任何服务；工作区根目录的 `sd-01-workbench.html` 为同一单文件版本。
 
 ## 核心交互
 
