@@ -797,6 +797,29 @@ function BehaviorDetail({ behavior, onClose }: { behavior: Behavior; onClose: ()
   const [confirm, setConfirm] = useState(false);
   const meta = BEHAVIOR_TYPE_META[behavior.type];
 
+  const switchType = (type: Behavior['type']) => {
+    if (type === behavior.type) return;
+    const next: Behavior = { ...behavior, type };
+    if (type === 'script' && !next.script) {
+      next.script = `// ${behavior.name} · 聚合脚本\n// TODO: 补充聚合动作实现\ndef aggregate = repository.load(id)\nreturn aggregate`;
+    }
+    if (type === 'orchestration' && !next.orchestration) {
+      next.orchestration = {
+        name: `flow-${behavior.id}`,
+        version: 'v1.0',
+        kind: 'flow',
+        nodes: [
+          { id: 'n1', kind: 'start', title: '开始', desc: '接收动作入参', tag: '触发' },
+          { id: 'n2', kind: 'end', title: '结束', desc: '返回动作结果', tag: '结束' },
+        ],
+        vars: [],
+        outputs: [],
+      };
+    }
+    dispatch({ type: 'update-behavior', behavior: next });
+    notify(type === 'script' ? '已切换为脚本动作，可编辑聚合脚本' : '已切换为编排动作，使用规则引擎设计器');
+  };
+
   return (
     <DetailShell
       context="behavior"
@@ -934,13 +957,23 @@ function BehaviorDetail({ behavior, onClose }: { behavior: Behavior; onClose: ()
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="text-[12.5px] font-semibold text-ink">动作设计</span>
-              <Tag className={meta.className}>{meta.label}</Tag>
               <span className="text-[11px] text-sub">
                 {behavior.type === 'script' ? '脚本：直接编写聚合动作代码' : '编排：使用规则引擎设计器编排动作与分支'}
               </span>
             </div>
-            <Tag>{behavior.type === 'script' ? 'Groovy 脚本沙箱' : '规则引擎设计器'}</Tag>
+            <div className="flex items-center gap-2">
+              <Segmented
+                value={behavior.type}
+                options={[
+                  { value: 'script', label: '脚本' },
+                  { value: 'orchestration', label: '编排' },
+                ]}
+                onChange={switchType}
+              />
+              <Tag>{behavior.type === 'script' ? 'Groovy 脚本沙箱' : '规则引擎设计器'}</Tag>
+            </div>
           </div>
+          <p className="text-[10.5px] text-faint">切换脚本 / 编排不会丢失另一侧已配置的内容，可随时切回。</p>
           {behavior.type === 'script' ? (
             <ScriptPanel
               name={behavior.name}
