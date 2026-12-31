@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import type {
   ComponentDef,
   ComponentEventDef,
@@ -95,6 +95,32 @@ interface StoreState {
   // 设计版本
   createDesignVersion: (resourceType: '页面' | '表单', resourceId: string, note: string) => DesignVersion | null
   restoreDesignVersion: (versionId: string) => DesignVersion | null
+}
+
+/** 单文件 HTML 以 file:// 打开时 localStorage 可能不可用，回退到内存存储 */
+function createSafeStorage(): Storage {
+  try {
+    const probe = '__lc_storage_probe__'
+    window.localStorage.setItem(probe, '1')
+    window.localStorage.removeItem(probe)
+    return window.localStorage
+  } catch {
+    const memory = new Map<string, string>()
+    return {
+      get length() {
+        return memory.size
+      },
+      clear: () => memory.clear(),
+      getItem: (key: string) => (memory.has(key) ? memory.get(key)! : null),
+      key: (index: number) => Array.from(memory.keys())[index] ?? null,
+      removeItem: (key: string) => {
+        memory.delete(key)
+      },
+      setItem: (key: string, value: string) => {
+        memory.set(key, value)
+      },
+    } as Storage
+  }
 }
 
 export const useStore = create<StoreState>()(
@@ -515,6 +541,7 @@ export const useStore = create<StoreState>()(
     {
       name: 'lowcode-design-center-v6',
       version: 1,
+      storage: createJSONStorage(createSafeStorage),
     },
   ),
 )
